@@ -189,7 +189,9 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=4', { updateViaCache: 'none' }).then((reg) => {
+          reg.update().catch(() => {});
+        }).catch(() => {});
       });
     }
 
@@ -380,7 +382,7 @@
       let activeTab = 'home', selectedDate = todayKey(), drawerOpen = false, savedDrawerOpen = false;
       let savedSearch = '', savedMeal = 'Lunch', scalingItem = null, editSavedItem = null;
       let mealModal = null, weightModal = null, confirmModal = null, pinModalOpen = false;
-      let habitModal = null, urgeModal = null, expenseModal = null, workoutModal = null;
+      let habitModal = null, urgeModal = null, expenseModal = null, workoutModal = null, editingChk = null;
       let spendFilterCat = 'All', spendMonth = monthKey(todayKey());
       let locked = Boolean(state.settings.pinEnabled && state.settings.pinHash), pinBuffer = '', pinErr = '';
       let moodSel = 'Calm', trigSel = [], moodNoteDraft = '', importErrs = [], pendingImportState = null, toasts = [];
@@ -574,7 +576,7 @@
           <div class="grid-2">
             ${[['AM / PM Grooming', p.groomingChecklist, d.groomingDone, 'grm', gDone], ['Supplements / Medicines', p.supplementsChecklist, d.supplementsDone, 'sup', sDone]].map(([t, list, map, k, cnt]) => `
               <div class="vf-card stack-sm">
-                <div class="between"><div><h2 class="h2">${t}</h2><p class="sub tabular-nums">${cnt} / ${list.length} completed</p></div><button data-nav="profile" style="font-size:12px;color:var(--vf-text-m);text-decoration:underline">Edit</button></div>
+                <div class="between"><div><h2 class="h2">${t}</h2><p class="sub tabular-nums">${cnt} / ${list.length} completed</p></div><button type="button" data-act="go-checklists" style="font-size:12px;color:var(--vf-emerald);font-weight:600;text-decoration:underline;min-height:32px;padding:0 4px">Edit</button></div>
                 ${list.map((it) => { const on = Boolean(map[it.id]); return `<button data-act="toggle-chk" data-kind="${k}" data-id="${it.id}" class="chk-row ${on ? 'done' : ''}"><span class="row" style="gap:10px"><span class="chk-box">${on ? ic('check', 12) : ''}</span><span style="${on ? 'text-decoration:line-through;opacity:.75' : ''}">${esc(it.label)}</span></span><span class="vf-pill">${esc(it.period || '')}</span></button>`; }).join('')}
               </div>`).join('')}
           </div>
@@ -889,13 +891,54 @@
             <h2 class="h2">Daily Targets</h2>
             <div class="grid-4">${[['calories', 'Calories'], ['protein', 'Protein (g)'], ['carbs', 'Carbs (g)'], ['fat', 'Fat (g)'], ['waterMl', 'Water (ml)'], ['steps', 'Steps'], ['strideLengthCm', 'Stride (cm)']].map(([k, l]) => `<label class="field">${l}<input data-tgt="${k}" inputmode="decimal" value="${p.targets[k]}" class="vf-input tabular-nums" /></label>`).join('')}</div>
           </div>
-          <div class="vf-card stack-sm">
-            <h2 class="h2">Editable Checklists</h2>
+          <div id="checklists-section" class="vf-card stack-sm">
+            <div>
+              <h2 class="h2">Editable Checklists</h2>
+              <p class="sub">Add, rename, reorder, change AM/PM, or delete items synced directly to Home.</p>
+            </div>
             <div class="grid-2">${[['AM / PM Grooming', 'grm', p.groomingChecklist], ['Supplements / Medicines', 'sup', p.supplementsChecklist]].map(([t, k, list]) => `
               <div class="stack-sm" style="background:var(--vf-canvas);border:1px solid var(--vf-border);border-radius:12px;padding:12px">
-                <strong style="font-size:13px">${t}</strong>
-                ${list.map((it, idx) => `<div class="between" style="background:var(--vf-surface);border:1px solid var(--vf-border);border-radius:9px;padding:6px 10px;font-size:12px"><span>${esc(it.label)} <span class="vf-pill">${esc(it.period || '')}</span></span><span class="row" style="gap:2px"><button data-act="chk-move" data-kind="${k}" data-idx="${idx}" data-dir="-1" class="icon-btn" style="width:28px;height:28px">${ic('up', 12)}</button><button data-act="chk-move" data-kind="${k}" data-idx="${idx}" data-dir="1" class="icon-btn" style="width:28px;height:28px">${ic('down', 12)}</button><button data-act="chk-del" data-kind="${k}" data-id="${it.id}" class="icon-btn" style="width:28px;height:28px;color:var(--vf-rose)">${ic('trash', 12)}</button></span></div>`).join('')}
-                <form data-form="add-chk" data-kind="${k}" style="display:flex;gap:6px"><input name="label" placeholder="Add item..." class="vf-input" /><select name="period" class="vf-input" style="width:82px"><option>AM</option><option>PM</option><option>Both</option></select><button type="submit" class="vf-btn vf-btn-sm vf-btn-primary">Add</button></form>
+                <div class="between"><strong style="font-size:13px">${t}</strong><span class="vf-pill tabular-nums">${list.length} items</span></div>
+                ${list.length === 0 ? `<div class="sub" style="padding:10px;text-align:center">No items yet. Add one below.</div>` : list.map((it, idx) => {
+                  const isEditing = editingChk && editingChk.kind === k && editingChk.id === it.id;
+                  if (isEditing) {
+                    return `<form data-form="edit-chk" data-kind="${k}" data-id="${it.id}" class="stack-sm" style="background:var(--vf-surface);border:1px solid var(--vf-emerald);border-radius:10px;padding:10px">
+                      <input name="label" value="${esc(it.label)}" class="vf-input" placeholder="Item name" required />
+                      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                        <select name="period" class="vf-input" style="flex:1;min-width:90px">
+                          <option value="AM" ${it.period === 'AM' ? 'selected' : ''}>AM</option>
+                          <option value="PM" ${it.period === 'PM' ? 'selected' : ''}>PM</option>
+                          <option value="Both" ${!it.period || it.period === 'Both' ? 'selected' : ''}>Both</option>
+                        </select>
+                        <button type="button" data-act="chk-cancel" class="vf-btn vf-btn-sm vf-btn-muted">Cancel</button>
+                        <button type="submit" class="vf-btn vf-btn-sm vf-btn-primary">Save</button>
+                      </div>
+                    </form>`;
+                  }
+                  return `<div class="between" style="background:var(--vf-surface);border:1px solid var(--vf-border);border-radius:10px;padding:8px 10px;font-size:13px;gap:6px">
+                    <div style="min-width:0;flex:1;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                      <span style="font-weight:500;word-break:break-word">${esc(it.label)}</span>
+                      <span class="vf-pill">${esc(it.period || 'Both')}</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:2px;flex-shrink:0">
+                      <button type="button" data-act="chk-edit" data-kind="${k}" data-id="${it.id}" class="icon-btn" style="width:34px;height:34px" title="Edit item">${ic('edit', 14)}</button>
+                      <button type="button" data-act="chk-move" data-kind="${k}" data-idx="${idx}" data-dir="-1" class="icon-btn" style="width:34px;height:34px" title="Move up" ${idx === 0 ? 'disabled' : ''}>${ic('up', 14)}</button>
+                      <button type="button" data-act="chk-move" data-kind="${k}" data-idx="${idx}" data-dir="1" class="icon-btn" style="width:34px;height:34px" title="Move down" ${idx === list.length - 1 ? 'disabled' : ''}>${ic('down', 14)}</button>
+                      <button type="button" data-act="chk-del" data-kind="${k}" data-id="${it.id}" class="icon-btn" style="width:34px;height:34px;color:var(--vf-rose)" title="Delete item">${ic('trash', 14)}</button>
+                    </div>
+                  </div>`;
+                }).join('')}
+                <form data-form="add-chk" data-kind="${k}" class="stack-sm" style="padding-top:4px">
+                  <input name="label" placeholder="New item name..." class="vf-input" />
+                  <div style="display:flex;gap:8px;align-items:center">
+                    <select name="period" class="vf-input" style="flex:1;min-width:96px">
+                      <option value="AM">AM</option>
+                      <option value="PM">PM</option>
+                      <option value="Both">Both</option>
+                    </select>
+                    <button type="submit" class="vf-btn vf-btn-primary" style="flex-shrink:0">${ic('plus', 14)} Add</button>
+                  </div>
+                </form>
               </div>`).join('')}</div>
           </div>
           <div class="vf-card stack-sm">
@@ -1087,7 +1130,7 @@
           <div style="width:34px;height:34px;border-radius:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald);display:flex;align-items:center;justify-content:center">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M4.5 6.5L10.5 18.5L19.5 6.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="17.5" r="2.2" fill="#6366F1"/></svg>
           </div>
-          <div><div style="font-weight:700;font-size:15px">Vfit2027</div><div style="font-size:11px;color:var(--vf-text-m)">v3 · All 7 Tabs Live</div></div>
+          <div><div style="font-weight:700;font-size:15px">Vfit2027</div><div style="font-size:11px;color:var(--vf-text-m)">v4 · All 7 Tabs Live</div></div>
         </div>`;
         const footer = `<div class="stack-sm" style="padding:12px;border-top:1px solid var(--vf-border)">
           <button data-act="toggle-blur" class="vf-btn vf-btn-sm ${state.settings.privacyBlurActive ? 'vf-btn-amber' : 'vf-btn-secondary'}" style="width:100%;justify-content:space-between"><span class="row" style="gap:6px">${ic(state.settings.privacyBlurActive ? 'eyeOff' : 'eye', 14)} Privacy Blur</span><span>${state.settings.privacyBlurActive ? 'ON' : 'OFF'}</span></button>
@@ -1097,10 +1140,10 @@
 
         root.innerHTML = `
           <aside class="vf-sidebar">${brand}<nav style="flex:1;padding:10px;overflow-y:auto" class="stack-sm">${navHtml}</nav>${footer}</aside>
-          ${drawerOpen ? `<div class="vf-drawer-wrap" data-overlay="drawer"><div class="vf-drawer-left"><div class="between" style="padding:12px 14px;border-bottom:1px solid var(--vf-border)"><strong>Vfit2027 v3</strong><button data-act="close-drawer" class="icon-btn">${ic('x')}</button></div><nav style="flex:1;padding:10px;overflow-y:auto">${navHtml}</nav>${footer}</div><div style="flex:1" data-act="close-drawer"></div></div>` : ''}
+          ${drawerOpen ? `<div class="vf-drawer-wrap" data-overlay="drawer"><div class="vf-drawer-left"><div class="between" style="padding:12px 14px;border-bottom:1px solid var(--vf-border)"><strong>Vfit2027 v4</strong><button data-act="close-drawer" class="icon-btn">${ic('x')}</button></div><nav style="flex:1;padding:10px;overflow-y:auto">${navHtml}</nav>${footer}</div><div style="flex:1" data-act="close-drawer"></div></div>` : ''}
           <div class="vf-main-col">
             <header class="vf-topbar">
-              <div class="row"><button data-act="open-drawer" class="icon-btn">${ic('menu', 20)}</button><strong>Vfit2027</strong><span class="vf-pill" style="font-size:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald-ink)">v3</span></div>
+              <div class="row"><button data-act="open-drawer" class="icon-btn">${ic('menu', 20)}</button><strong>Vfit2027</strong><span class="vf-pill" style="font-size:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald-ink)">v4</span></div>
               <button data-act="toggle-blur" class="vf-btn vf-btn-sm ${state.settings.privacyBlurActive ? 'vf-btn-amber' : 'vf-btn-secondary'}">${ic(state.settings.privacyBlurActive ? 'eyeOff' : 'eye', 14)} ${state.settings.privacyBlurActive ? 'Blurred' : 'Blur'}</button>
             </header>
             <main class="vf-main">${main}</main>
@@ -1123,6 +1166,7 @@
           if (mealModal || weightModal || habitModal || urgeModal || expenseModal || workoutModal || confirmModal || pinModalOpen) { closeAllModals(); render(); }
           else if (savedDrawerOpen) { savedDrawerOpen = false; scalingItem = null; editSavedItem = null; render(); }
           else if (drawerOpen) { drawerOpen = false; render(); }
+          else if (editingChk) { editingChk = null; render(); }
         }
       });
 
@@ -1136,7 +1180,7 @@
         }
         const el = e.target.closest('button, [data-nav], [data-act]');
         if (!el) return;
-        if (el.dataset.nav) { activeTab = el.dataset.nav; drawerOpen = false; window.scrollTo(0, 0); render(); return; }
+        if (el.dataset.nav) { activeTab = el.dataset.nav; drawerOpen = false; editingChk = null; window.scrollTo(0, 0); render(); return; }
         const act = el.dataset.act;
         if (!act) return;
 
@@ -1205,8 +1249,27 @@
         // Profile actions
         else if (act === 'set-goal') { state.profile.goalType = el.dataset.val; persist(); render(); toast(`Goal: ${el.dataset.val}`, 'info'); }
         else if (act === 'apply-calc') { const m = calcMetrics(state.profile); Object.assign(state.profile.targets, { calories: m.cal, protein: m.pro, carbs: m.carb, fat: m.fat, waterMl: m.water }); persist(); render(); toast(`Applied ${m.cal} kcal targets`, 'success'); }
-        else if (act === 'chk-del') { const k = el.dataset.kind === 'grm' ? 'groomingChecklist' : 'supplementsChecklist'; state.profile[k] = state.profile[k].filter((i) => i.id !== el.dataset.id); persist(); render(); }
-        else if (act === 'chk-move') { const k = el.dataset.kind === 'grm' ? 'groomingChecklist' : 'supplementsChecklist', i = +el.dataset.idx, t = i + (+el.dataset.dir), arr = state.profile[k]; if (t >= 0 && t < arr.length) { const [mv] = arr.splice(i, 1); arr.splice(t, 0, mv); persist(); render(); } }
+        else if (act === 'go-checklists') { activeTab = 'profile'; drawerOpen = false; editingChk = null; render(); setTimeout(() => { const sec = document.getElementById('checklists-section'); if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 40); }
+        else if (act === 'chk-edit') { editingChk = { kind: el.dataset.kind, id: el.dataset.id }; render(); }
+        else if (act === 'chk-cancel') { editingChk = null; render(); }
+        else if (act === 'chk-del') {
+          const k = el.dataset.kind === 'grm' ? 'groomingChecklist' : 'supplementsChecklist';
+          const arr = state.profile[k];
+          const idx = arr.findIndex((i) => i.id === el.dataset.id);
+          if (idx === -1) return;
+          const [removed] = arr.splice(idx, 1);
+          if (editingChk && editingChk.id === removed.id) editingChk = null;
+          persist(); render();
+          toast(`Removed "${removed.label}"`, 'danger', () => { state.profile[k].splice(Math.min(idx, state.profile[k].length), 0, removed); persist(); });
+        }
+        else if (act === 'chk-move') {
+          const k = el.dataset.kind === 'grm' ? 'groomingChecklist' : 'supplementsChecklist';
+          const i = Number(el.dataset.idx), t = i + Number(el.dataset.dir), arr = state.profile[k];
+          if (t >= 0 && t < arr.length) {
+            const [mv] = arr.splice(i, 1); arr.splice(t, 0, mv);
+            persist(); render();
+          }
+        }
         else if (act === 'open-pin-modal') { pinModalOpen = true; render(); }
         else if (act === 'disable-pin') { state.settings.pinEnabled = false; state.settings.pinHash = null; locked = false; persist(); render(); toast('PIN disabled', 'info'); }
         else if (act === 'lock-now') { if (state.settings.pinEnabled) { locked = true; pinBuffer = ''; render(); } }
@@ -1372,7 +1435,25 @@
           state.workouts.sessions.unshift(s); workoutModal = null; persist(); render();
           toast(`Workout "${s.title}" saved`, 'success', () => { state.workouts.sessions = state.workouts.sessions.filter((x) => x.id !== s.id); persist(); });
         }
-        else if (kind === 'add-chk') { const lbl = String(fd.get('label') || '').trim(); if (!lbl) return; const k = f.dataset.kind === 'grm' ? 'groomingChecklist' : 'supplementsChecklist'; state.profile[k].push({ id: uid(f.dataset.kind), label: lbl, period: String(fd.get('period') || 'AM') }); persist(); render(); toast(`Added "${lbl}"`, 'success'); }
+        else if (kind === 'edit-chk') {
+          const lbl = String(fd.get('label') || '').trim();
+          if (!lbl) { toast('Enter an item name', 'warning'); return; }
+          const k = f.dataset.kind === 'grm' ? 'groomingChecklist' : 'supplementsChecklist';
+          const item = state.profile[k].find((i) => i.id === f.dataset.id);
+          if (item) {
+            item.label = lbl;
+            item.period = String(fd.get('period') || 'Both');
+            toast(`Updated "${lbl}"`, 'success');
+          }
+          editingChk = null; persist(); render();
+        }
+        else if (kind === 'add-chk') {
+          const lbl = String(fd.get('label') || '').trim();
+          if (!lbl) { toast('Enter an item name first', 'warning'); return; }
+          const k = f.dataset.kind === 'grm' ? 'groomingChecklist' : 'supplementsChecklist';
+          state.profile[k].push({ id: uid(f.dataset.kind), label: lbl, period: String(fd.get('period') || 'AM') });
+          persist(); render(); toast(`Added "${lbl}"`, 'success');
+        }
         else if (kind === 'set-pin') { const p = String(fd.get('pin') || ''); if (!/^\d{4}$/.test(p)) { toast('PIN must be 4 digits', 'warning'); return; } state.settings.pinEnabled = true; state.settings.pinHash = hashPin(p); pinModalOpen = false; persist(); render(); toast('PIN enabled', 'success'); }
       });
 
