@@ -309,8 +309,8 @@
           }
         }
         const sob = raw.sobriety && Array.isArray(raw.sobriety.habits) && raw.sobriety.habits.length >= 0 ? { habits: raw.sobriety.habits.map((h) => ({ ...h, resets: Array.isArray(h.resets) ? h.resets : [], urges: Array.isArray(h.urges) ? h.urges : [] })) } : defaultSobriety();
-        // If existing Slice 1 state had an empty {} sobriety object, seed editable starter habits
-        if (!raw.sobriety || !Array.isArray(raw.sobriety.habits)) {
+        const upgradedFromV1 = !raw.sobriety || !Array.isArray(raw.sobriety.habits);
+        if (upgradedFromV1) {
           sob.habits = defaultSobriety().habits;
         }
         const spend = raw.spend && Array.isArray(raw.spend.expenses) ? { monthlyBudget: Number(raw.spend.monthlyBudget) || 15000, expenses: raw.spend.expenses } : defaultSpend();
@@ -321,6 +321,7 @@
           profile: { ...base.profile, ...(raw.profile || {}), targets: { ...base.profile.targets, ...((raw.profile && raw.profile.targets) || {}) } },
           settings: {
             ...base.settings, ...(raw.settings || {}),
+            privacyBlurActive: upgradedFromV1 ? false : Boolean(raw.settings && raw.settings.privacyBlurActive),
             blurOnLaunch: { ...base.settings.blurOnLaunch, ...((raw.settings && raw.settings.blurOnLaunch) || {}) },
             closeoutBannerDismissedDates: Array.isArray(raw.settings && raw.settings.closeoutBannerDismissedDates) ? raw.settings.closeoutBannerDismissedDates : [],
           },
@@ -1086,7 +1087,7 @@
           <div style="width:34px;height:34px;border-radius:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald);display:flex;align-items:center;justify-content:center">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M4.5 6.5L10.5 18.5L19.5 6.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="17.5" r="2.2" fill="#6366F1"/></svg>
           </div>
-          <div><div style="font-weight:700;font-size:15px">Vfit2027</div><div style="font-size:11px;color:var(--vf-text-m)">All 7 Tabs Live</div></div>
+          <div><div style="font-weight:700;font-size:15px">Vfit2027</div><div style="font-size:11px;color:var(--vf-text-m)">v3 · All 7 Tabs Live</div></div>
         </div>`;
         const footer = `<div class="stack-sm" style="padding:12px;border-top:1px solid var(--vf-border)">
           <button data-act="toggle-blur" class="vf-btn vf-btn-sm ${state.settings.privacyBlurActive ? 'vf-btn-amber' : 'vf-btn-secondary'}" style="width:100%;justify-content:space-between"><span class="row" style="gap:6px">${ic(state.settings.privacyBlurActive ? 'eyeOff' : 'eye', 14)} Privacy Blur</span><span>${state.settings.privacyBlurActive ? 'ON' : 'OFF'}</span></button>
@@ -1096,10 +1097,10 @@
 
         root.innerHTML = `
           <aside class="vf-sidebar">${brand}<nav style="flex:1;padding:10px;overflow-y:auto" class="stack-sm">${navHtml}</nav>${footer}</aside>
-          ${drawerOpen ? `<div class="vf-drawer-wrap" data-overlay="drawer"><div class="vf-drawer-left"><div class="between" style="padding:12px 14px;border-bottom:1px solid var(--vf-border)"><strong>Vfit2027</strong><button data-act="close-drawer" class="icon-btn">${ic('x')}</button></div><nav style="flex:1;padding:10px;overflow-y:auto">${navHtml}</nav>${footer}</div><div style="flex:1" data-act="close-drawer"></div></div>` : ''}
+          ${drawerOpen ? `<div class="vf-drawer-wrap" data-overlay="drawer"><div class="vf-drawer-left"><div class="between" style="padding:12px 14px;border-bottom:1px solid var(--vf-border)"><strong>Vfit2027 v3</strong><button data-act="close-drawer" class="icon-btn">${ic('x')}</button></div><nav style="flex:1;padding:10px;overflow-y:auto">${navHtml}</nav>${footer}</div><div style="flex:1" data-act="close-drawer"></div></div>` : ''}
           <div class="vf-main-col">
             <header class="vf-topbar">
-              <div class="row"><button data-act="open-drawer" class="icon-btn">${ic('menu', 20)}</button><strong>Vfit2027</strong></div>
+              <div class="row"><button data-act="open-drawer" class="icon-btn">${ic('menu', 20)}</button><strong>Vfit2027</strong><span class="vf-pill" style="font-size:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald-ink)">v3</span></div>
               <button data-act="toggle-blur" class="vf-btn vf-btn-sm ${state.settings.privacyBlurActive ? 'vf-btn-amber' : 'vf-btn-secondary'}">${ic(state.settings.privacyBlurActive ? 'eyeOff' : 'eye', 14)} ${state.settings.privacyBlurActive ? 'Blurred' : 'Blur'}</button>
             </header>
             <main class="vf-main">${main}</main>
