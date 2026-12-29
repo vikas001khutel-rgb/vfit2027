@@ -1,0 +1,943 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#10B981" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Vfit2027" />
+  <meta name="description" content="Vfit2027 — Local-first, offline-ready personal transformation and daily tracking PWA." />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <title>Vfit2027 — Personal Transformation Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    button { cursor: pointer; background: transparent; border: none; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .vfit-light {
+      --vf-canvas: #F8FAFC;
+      --vf-surface: #FFFFFF;
+      --vf-muted: #F1F5F9;
+      --vf-border: #E2E8F0;
+      --vf-text: #0F172A;
+      --vf-text-2: #475569;
+      --vf-text-m: #64748B;
+      --vf-emerald: #10B981;
+      --vf-emerald-hover: #059669;
+      --vf-emerald-soft: rgba(16, 185, 129, 0.12);
+      --vf-emerald-ink: #047857;
+      --vf-indigo: #6366F1;
+      --vf-indigo-soft: rgba(99, 102, 241, 0.12);
+      --vf-indigo-ink: #4338CA;
+      --vf-amber: #F59E0B;
+      --vf-amber-soft: rgba(245, 158, 11, 0.14);
+      --vf-amber-ink: #B45309;
+      --vf-rose: #EF4444;
+      --vf-rose-soft: rgba(239, 68, 68, 0.12);
+      --vf-rose-ink: #B91C1C;
+      --vf-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --vf-pop: 0 16px 40px rgba(15, 23, 42, 0.16);
+    }
+    .vfit-dark {
+      --vf-canvas: #0B0F17;
+      --vf-surface: #111827;
+      --vf-muted: #1E293B;
+      --vf-border: #1F2937;
+      --vf-text: #F8FAFC;
+      --vf-text-2: #CBD5E1;
+      --vf-text-m: #94A3B8;
+      --vf-emerald: #10B981;
+      --vf-emerald-hover: #059669;
+      --vf-emerald-soft: rgba(16, 185, 129, 0.16);
+      --vf-emerald-ink: #34D399;
+      --vf-indigo: #6366F1;
+      --vf-indigo-soft: rgba(99, 102, 241, 0.18);
+      --vf-indigo-ink: #818CF8;
+      --vf-amber: #F59E0B;
+      --vf-amber-soft: rgba(245, 158, 11, 0.18);
+      --vf-amber-ink: #FCD34D;
+      --vf-rose: #EF4444;
+      --vf-rose-soft: rgba(239, 68, 68, 0.16);
+      --vf-rose-ink: #FCA5A5;
+      --vf-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --vf-pop: 0 20px 46px rgba(0, 0, 0, 0.58);
+    }
+    .vf-app {
+      background: var(--vf-canvas);
+      color: var(--vf-text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .vf-card { background: var(--vf-surface); border: 1px solid var(--vf-border); border-radius: 14px; box-shadow: var(--vf-shadow); padding: 18px; }
+    .vf-card-flush { background: var(--vf-surface); border: 1px solid var(--vf-border); border-radius: 14px; box-shadow: var(--vf-shadow); overflow: hidden; }
+    .vf-input {
+      background: var(--vf-canvas); border: 1px solid var(--vf-border); color: var(--vf-text);
+      border-radius: 10px; padding: 9px 12px; font-size: 14px; outline: none; width: 100%;
+      transition: border-color 140ms, box-shadow 140ms;
+    }
+    .vf-input:focus { border-color: var(--vf-emerald); box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.22); }
+    .vf-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 40px; padding: 0 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      transition: opacity 140ms, transform 100ms, background 140ms;
+    }
+    .vf-btn:active { transform: scale(0.985); }
+    .vf-btn-sm { min-height: 36px; padding: 0 11px; font-size: 12px; border-radius: 9px; }
+    .vf-btn-primary { background: var(--vf-emerald); color: #fff; }
+    .vf-btn-primary:hover { background: var(--vf-emerald-hover); }
+    .vf-btn-secondary { background: var(--vf-surface); border: 1px solid var(--vf-border); color: var(--vf-text); }
+    .vf-btn-muted { background: var(--vf-muted); color: var(--vf-text); }
+    .vf-btn-amber { background: var(--vf-amber-soft); color: var(--vf-amber-ink); border: 1px solid rgba(245,158,11,0.35); }
+    .vf-btn-danger { background: var(--vf-rose); color: #fff; }
+    .vf-badge { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .vf-pill { display: inline-block; border-radius: 6px; padding: 2px 7px; font-size: 11px; background: var(--vf-muted); color: var(--vf-text-2); }
+    .vf-bar-track { width: 100%; height: 9px; border-radius: 999px; background: var(--vf-muted); overflow: hidden; }
+    .vf-bar-track.sm { height: 6px; }
+    .vf-bar-fill { height: 100%; border-radius: 999px; transition: width 260ms ease; }
+    .vf-blur { filter: blur(8px); user-select: none; pointer-events: none; transition: filter 180ms; }
+    .vf-reveal { filter: blur(0); transition: filter 180ms; }
+
+    /* Shell layout */
+    .vf-sidebar {
+      display: none; position: fixed; inset: 0 auto 0 0; width: 240px; flex-direction: column;
+      background: var(--vf-surface); border-right: 1px solid var(--vf-border); z-index: 30;
+    }
+    .vf-main-col { display: flex; flex-direction: column; min-height: 100vh; }
+    .vf-main { width: 100%; max-width: 1020px; margin: 0 auto; padding: 16px 14px calc(88px + env(safe-area-inset-bottom)); }
+    .vf-topbar {
+      position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+      padding: calc(env(safe-area-inset-top) + 6px) 12px 8px; min-height: 54px;
+      background: var(--vf-surface); border-bottom: 1px solid var(--vf-border);
+    }
+    .vf-bottomnav {
+      position: fixed; inset: auto 0 0 0; z-index: 30; display: grid; grid-template-columns: repeat(4, 1fr);
+      background: var(--vf-surface); border-top: 1px solid var(--vf-border);
+      padding-bottom: max(6px, env(safe-area-inset-bottom));
+    }
+    .vf-bottomnav button {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; min-height: 52px; font-size: 11px; font-weight: 500;
+    }
+    @media (min-width: 1024px) {
+      .vf-sidebar { display: flex; }
+      .vf-main-col { padding-left: 240px; }
+      .vf-topbar, .vf-bottomnav { display: none; }
+      .vf-main { padding: 26px 28px 40px; }
+      .vf-btn { min-height: 36px; }
+    }
+
+    /* Grids & helpers */
+    .stack > * + * { margin-top: 16px; }
+    .stack-sm > * + * { margin-top: 10px; }
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .between-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (min-width: 720px) {
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+      .grid-4 { grid-template-columns: repeat(4, 1fr); }
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--vf-text-2); min-width: 0; }
+    .h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+    .h2 { font-size: 14px; font-weight: 600; margin: 0; }
+    .sub { font-size: 12px; color: var(--vf-text-m); margin: 2px 0 0; }
+    .big-num { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+    .med-num { font-size: 20px; font-weight: 700; }
+    .nav-btn {
+      display: flex; width: 100%; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-radius: 10px; font-size: 14px; font-weight: 500;
+      color: var(--vf-text-2); text-align: left;
+    }
+    .nav-btn.active { background: var(--vf-emerald-soft); color: var(--vf-emerald-ink); }
+    .nav-left { display: flex; align-items: center; gap: 10px; }
+    .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 9px; color: var(--vf-text-2); }
+    .icon-btn:hover { background: var(--vf-muted); }
+
+    /* Overlay modals & drawers */
+    .vf-overlay {
+      position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.52);
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    @media (min-width: 640px) { .vf-overlay { align-items: center; padding: 16px; } }
+    .vf-modal {
+      width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto;
+      background: var(--vf-surface); border: 1px solid var(--vf-border);
+      border-radius: 18px 18px 0 0; padding: 20px 18px max(20px, env(safe-area-inset-bottom));
+      box-shadow: var(--vf-pop);
+    }
+    @media (min-width: 640px) { .vf-modal { border-radius: 16px; } }
+    .vf-drawer-wrap { position: fixed; inset: 0; z-index: 60; display: flex; background: rgba(0, 0, 0, 0.5); }
+    .vf-drawer-left { width: 272px; max-width: 82vw; height: 100%; background: var(--vf-surface); border-right: 1px solid var(--vf-border); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
+    .vf-drawer-right { margin-left: auto; width: 100%; max-width: 440px; height: 100%; background: var(--vf-surface); border-left: 1px solid var(--vf-border); display: flex; flex-direction: column; padding: max(16px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom)); overflow-y: auto; }
+    .vf-toasts {
+      position: fixed; right: 14px; bottom: calc(74px + env(safe-area-inset-bottom)); z-index: 80;
+      display: flex; flex-direction: column; gap: 8px; width: calc(100vw - 28px); max-width: 340px; pointer-events: none;
+    }
+    @media (min-width: 1024px) { .vf-toasts { bottom: 20px; right: 20px; } }
+    .vf-toast {
+      pointer-events: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--vf-surface); border: 1px solid var(--vf-border); border-radius: 12px;
+      padding: 10px 14px; font-size: 12px; font-weight: 500; box-shadow: var(--vf-pop);
+      animation: toastIn 160ms ease-out;
+    }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .chk-row {
+      display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px;
+      min-height: 44px; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 500;
+      background: var(--vf-canvas); border: 1px solid var(--vf-border); text-align: left;
+    }
+    .chk-row.done { background: var(--vf-emerald-soft); border-color: rgba(16,185,129,0.35); }
+    .chk-box { width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--vf-border); background: var(--vf-surface); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .chk-row.done .chk-box { background: var(--vf-emerald); border-color: var(--vf-emerald); color: #fff; }
+    .chip { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 500; background: var(--vf-canvas); border: 1px solid var(--vf-border); color: var(--vf-text-2); min-height: 34px; }
+    .chip.on { background: var(--vf-emerald-soft); border-color: rgba(16,185,129,0.4); color: var(--vf-emerald-ink); }
+    .chip-sm { padding: 4px 10px; border-radius: 7px; font-size: 11px; font-weight: 500; background: var(--vf-canvas); border: 1px solid var(--vf-border); color: var(--vf-text-m); }
+    .chip-sm.on { background: var(--vf-indigo-soft); border-color: rgba(99,102,241,0.4); color: var(--vf-indigo-ink); }
+    .banner { border-radius: 12px; padding: 10px 14px; font-size: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .banner-amber { background: var(--vf-amber-soft); color: var(--vf-amber-ink); border: 1px solid rgba(245,158,11,0.32); }
+    .banner-emerald { background: var(--vf-emerald-soft); color: var(--vf-emerald-ink); border: 1px solid rgba(16,185,129,0.3); }
+    .banner-rose { background: var(--vf-rose-soft); color: var(--vf-rose-ink); border: 1px solid rgba(239,68,68,0.35); }
+    .meal-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--vf-border); }
+    .pin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .pin-key { height: 50px; border-radius: 12px; font-size: 18px; font-weight: 600; background: var(--vf-canvas); border: 1px solid var(--vf-border); }
+    .pin-dot { width: 14px; height: 14px; border-radius: 999px; border: 1px solid var(--vf-border); background: var(--vf-muted); }
+    .pin-dot.filled { background: var(--vf-emerald); border-color: var(--vf-emerald); }
+    .pin-dot.err { background: var(--vf-rose); border-color: var(--vf-rose); }
+  </style>
+</head>
+<body>
+  <div id="vfit-root" class="vf-app vfit-light"></div>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+    (function () {
+      const STORAGE_KEY = 'vfit2027_state_v1';
+      const RESTORE_KEY = 'vfit2027_restore_point';
+      const SCHEMA_VERSION = 1;
+      const MEAL_TYPES = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
+      const MOOD_LABELS = ['Great', 'Calm', 'Tired', 'Irritable', 'Anxious/Craving'];
+      const TRIGGER_TAGS = ['Smoke Craving', 'Drink Craving', 'Hunger', 'Work Stress', 'Low Sleep', 'Post-Workout'];
+      const ACTIVITY_MULT = {
+        sedentary: { label: 'Sedentary', factor: 1.2 },
+        light: { label: 'Lightly Active', factor: 1.375 },
+        moderate: { label: 'Moderately Active', factor: 1.55 },
+        active: { label: 'Very Active', factor: 1.725 },
+        athlete: { label: 'Athlete / Physical', factor: 1.9 },
+      };
+      const ICONS = {
+        home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+        diet: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+        workout: '<path d="m6.5 6.5 11 11M21 21l-1-1M3 3l1 1M18 22l4-4M2 6l4-4M3 10l7-7M14 21l7-7"/>',
+        progress: '<path d="M3 3v18h18M18 9l-5 5-4-4-3 3"/>',
+        sobriety: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10ZM9 12l2 2 4-4"/>',
+        spend: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+        profile: '<circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/>',
+        menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+        x: '<path d="M18 6 6 18M6 6l12 12"/>',
+        sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+        moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/>',
+        eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+        eyeOff: '<path d="m2 2 20 20M9.88 9.88a3 3 0 1 0 4.24 4.24M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>',
+        plus: '<path d="M12 5v14M5 12h14"/>',
+        left: '<path d="m15 18-6-6 6-6"/>',
+        right: '<path d="m9 18 6-6-6-6"/>',
+        trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+        edit: '<path d="M12 20h9M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>',
+        check: '<path d="m5 12 5 5L20 7"/>',
+        undo: '<path d="M3 7v6h6M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>',
+        lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+        book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
+        copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+        up: '<path d="m18 15-6-6-6 6"/>',
+        down: '<path d="m6 9 6 6 6-6"/>',
+      };
+      const ic = (name, size = 16) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+      const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const uid = (p = 'id') => p + '_' + Math.random().toString(36).slice(2, 9);
+      const round1 = (n) => Math.round((Number(n) || 0) * 10) / 10;
+      const hashPin = (pin) => { let h = 2166136261, s = 'vfit2027:' + pin; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return 'p1_' + (h >>> 0).toString(16).padStart(8, '0'); };
+      const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+      const shiftDate = (k, delta) => { const [y, m, d] = k.split('-').map(Number); const dt = new Date(y, m - 1, d); dt.setDate(dt.getDate() + delta); return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`; };
+      const isValidDateKey = (v) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false; const [y, m, d] = v.split('-').map(Number); const dt = new Date(y, m - 1, d); return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d; };
+      const fmtDate = (k) => { const t = todayKey(); if (k === t) return 'Today'; if (k === shiftDate(t, -1)) return 'Yesterday'; if (k === shiftDate(t, 1)) return 'Tomorrow'; const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }); };
+      const daysSince = (iso) => { if (!iso) return null; const t = new Date(iso).getTime(); return Number.isNaN(t) ? null : Math.max(0, Math.floor((Date.now() - t) / 86400000)); };
+      const emptyDay = (date) => ({ date, weightKg: null, meals: [], waterMl: 0, waterEvents: [], steps: 0, sleepHours: null, moods: [], groomingDone: {}, supplementsDone: {}, copyYesterdayDatesUsed: [] });
+      const defaultState = () => ({
+        schemaVersion: SCHEMA_VERSION, updatedAt: new Date().toISOString(),
+        profile: {
+          name: 'Athlete', startWeightKg: 82.0, currentWeightKg: 82.0, targetWeightKg: 74.0, goalType: 'Cut', weeklyPaceKg: 0.5,
+          age: 28, gender: 'male', heightCm: 175, activityLevel: 'moderate',
+          targets: { calories: 2100, protein: 160, carbs: 210, fat: 65, waterMl: 3000, steps: 10000, strideLengthCm: 74 },
+          groomingChecklist: [
+            { id: 'grm_1', label: 'Brush', period: 'Both' },
+            { id: 'grm_2', label: 'Facewash', period: 'Both' },
+            { id: 'grm_3', label: 'Face Moisturizer', period: 'Both' },
+            { id: 'grm_4', label: 'Sunscreen', period: 'AM' },
+            { id: 'grm_5', label: 'Body Moisturizer', period: 'PM' },
+            { id: 'grm_6', label: 'Haircare', period: 'PM' },
+          ],
+          supplementsChecklist: [
+            { id: 'sup_1', label: 'Creatine 5g', period: 'AM' },
+            { id: 'sup_2', label: 'Vitamin D3', period: 'AM' },
+            { id: 'sup_3', label: 'Omega-3', period: 'PM' },
+          ],
+        },
+        settings: {
+          theme: 'light', privacyBlurActive: false,
+          blurOnLaunch: { sobriety: true, personalControl: true, mood: false, spend: false },
+          pinEnabled: false, pinHash: null,
+          units: { weight: 'kg', height: 'cm', volume: 'ml', distance: 'km', currency: '₹' },
+          lastExportedAt: null, closeoutBannerDismissedDates: [],
+        },
+        savedFoods: [], dailyLogs: {}, workouts: {}, sobriety: {}, spend: {},
+      });
+      const migrate = (raw) => {
+        const base = defaultState();
+        if (!raw || typeof raw !== 'object') return base;
+        const logs = {};
+        if (raw.dailyLogs && typeof raw.dailyLogs === 'object') {
+          for (const [k, v] of Object.entries(raw.dailyLogs)) {
+            if (!isValidDateKey(k) || !v || typeof v !== 'object') continue;
+            logs[k] = { ...emptyDay(k), ...v, date: k, meals: Array.isArray(v.meals) ? v.meals : [], waterEvents: Array.isArray(v.waterEvents) ? v.waterEvents : [], moods: Array.isArray(v.moods) ? v.moods : [], groomingDone: v.groomingDone || {}, supplementsDone: v.supplementsDone || {}, copyYesterdayDatesUsed: Array.isArray(v.copyYesterdayDatesUsed) ? v.copyYesterdayDatesUsed : [] };
+          }
+        }
+        return {
+          ...base, ...raw, schemaVersion: SCHEMA_VERSION,
+          profile: { ...base.profile, ...(raw.profile || {}), targets: { ...base.profile.targets, ...((raw.profile && raw.profile.targets) || {}) } },
+          settings: { ...base.settings, ...(raw.settings || {}), blurOnLaunch: { ...base.settings.blurOnLaunch, ...((raw.settings && raw.settings.blurOnLaunch) || {}) }, closeoutBannerDismissedDates: Array.isArray(raw.settings && raw.settings.closeoutBannerDismissedDates) ? raw.settings.closeoutBannerDismissedDates : [] },
+          savedFoods: Array.isArray(raw.savedFoods) ? raw.savedFoods : [],
+          dailyLogs: logs,
+        };
+      };
+      const loadState = () => {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const st = migrate(JSON.parse(raw));
+          if (Object.values(st.settings.blurOnLaunch).some(Boolean)) st.settings.privacyBlurActive = true;
+          return st;
+        } catch { return defaultState(); }
+      };
+      let state = loadState();
+      const persist = () => { state.updatedAt = new Date().toISOString(); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} };
+      const saveRestore = (reason) => { try { localStorage.setItem(RESTORE_KEY, JSON.stringify({ savedAt: new Date().toISOString(), reason, state: JSON.parse(JSON.stringify(state)) })); } catch {} };
+      const loadRestore = () => { try { const r = localStorage.getItem(RESTORE_KEY); return r ? JSON.parse(r) : null; } catch { return null; } };
+      const sumDay = (log) => (log.meals || []).reduce((a, m) => ({ calories: Math.round(a.calories + (+m.calories || 0)), protein: round1(a.protein + (+m.protein || 0)), carbs: round1(a.carbs + (+m.carbs || 0)), fat: round1(a.fat + (+m.fat || 0)) }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
+      const calcMetrics = (p) => {
+        const hM = Math.max(1, p.heightCm / 100), w = Math.max(20, p.currentWeightKg), age = Math.max(12, p.age);
+        const bmi = round1(w / (hM * hM));
+        const cat = bmi < 18.5 ? 'Underweight' : bmi < 25 ? 'Healthy' : bmi < 30 ? 'Overweight' : 'Obese';
+        const bmr = Math.round(10 * w + 6.25 * p.heightCm - 5 * age + (p.gender === 'male' ? 5 : -161));
+        const tdee = Math.round(bmr * (ACTIVITY_MULT[p.activityLevel] || ACTIVITY_MULT.moderate).factor);
+        const offset = Math.round(Math.max(0, Math.min(1.5, p.weeklyPaceKg)) * 1100);
+        const cal = p.goalType === 'Cut' ? Math.max(1200, tdee - offset) : p.goalType === 'Bulk' ? tdee + Math.max(200, offset) : tdee;
+        const pro = Math.round(w * (p.goalType === 'Bulk' ? 1.8 : 2.0));
+        const fat = Math.max(40, Math.round((cal * 0.25) / 9));
+        const carb = Math.round(Math.max(0, cal - pro * 4 - fat * 9) / 4);
+        const water = Math.max(2000, Math.round((w * 35) / 250) * 250);
+        return { bmi, cat, bmr, tdee, cal, pro, carb, fat, water };
+      };
+      const download = (fn, content, mime) => {
+        const blob = new Blob([content], { type: mime }), url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = fn; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+      };
+
+      let activeTab = 'home', selectedDate = todayKey(), drawerOpen = false, savedDrawerOpen = false;
+      let savedSearch = '', savedMeal = 'Lunch', scalingItem = null, editSavedItem = null;
+      let mealModal = null, weightModal = null, confirmModal = null, pinModalOpen = false;
+      let locked = Boolean(state.settings.pinEnabled && state.settings.pinHash), pinBuffer = '', pinErr = '';
+      let moodSel = 'Calm', trigSel = [], importErrs = [], toasts = [];
+
+      const getDay = (k = selectedDate) => state.dailyLogs[k] || emptyDay(k);
+      const ensureDay = (k = selectedDate) => (state.dailyLogs[k] || (state.dailyLogs[k] = emptyDay(k)));
+      const syncWeight = () => { const d = Object.values(state.dailyLogs).filter((x) => typeof x.weightKg === 'number').sort((a, b) => (a.date < b.date ? 1 : -1)); if (d.length) state.profile.currentWeightKg = d[0].weightKg; };
+      const toast = (message, onUndo = null) => {
+        const id = uid('t'); toasts.push({ id, message, onUndo }); if (toasts.length > 3) toasts.shift(); render();
+        setTimeout(() => { toasts = toasts.filter((t) => t.id !== id); render(); }, onUndo ? 6000 : 3400);
+      };
+      const bar = (val, max, color, overDanger = false, sm = false) => {
+        const pct = Math.min(100, (Math.max(0, val) / Math.max(1, max)) * 100);
+        const bg = overDanger && val > max ? 'var(--vf-rose)' : color === 'indigo' ? 'var(--vf-indigo)' : color === 'amber' ? 'var(--vf-amber)' : 'var(--vf-emerald)';
+        return `<div class="vf-bar-track ${sm ? 'sm' : ''}"><div class="vf-bar-fill" style="width:${pct}%;background:${bg}"></div></div>`;
+      };
+
+      const NAV = [
+        { id: 'home', label: 'Home', icon: 'home' },
+        { id: 'diet', label: 'Diet', icon: 'diet' },
+        { id: 'workout', label: 'Workout', icon: 'workout', s: 'S2' },
+        { id: 'progress', label: 'Progress', icon: 'progress', s: 'S2' },
+        { id: 'sobriety', label: 'Sobriety', icon: 'sobriety', s: 'S3' },
+        { id: 'spend', label: 'Spend', icon: 'spend', s: 'S3' },
+        { id: 'profile', label: 'Profile', icon: 'profile' },
+      ];
+
+      function dateBar(right = '') {
+        const t = todayKey(), isPast = selectedDate < t, isFut = selectedDate > t;
+        return `<div class="between">
+          <div class="row">
+            <div style="display:inline-flex;align-items:center;gap:2px;background:var(--vf-surface);border:1px solid var(--vf-border);border-radius:12px;padding:3px">
+              <button data-act="prev-day" class="icon-btn" title="Prev day">${ic('left')}</button>
+              <label style="position:relative;display:inline-flex;align-items:center;gap:6px;padding:0 10px;font-weight:600;cursor:pointer">
+                <span>${fmtDate(selectedDate)}</span>
+                <span class="tabular-nums" style="font-size:11px;font-weight:400;color:var(--vf-text-m)">${selectedDate}</span>
+                <input data-inp="pick-date" type="date" value="${selectedDate}" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%" />
+              </label>
+              <button data-act="next-day" class="icon-btn" title="Next day">${ic('right')}</button>
+            </div>
+            ${selectedDate !== t ? `<button data-act="jump-today" class="vf-btn vf-btn-sm vf-btn-secondary">Today</button>` : ''}
+            ${isPast ? `<span class="vf-badge" style="background:var(--vf-amber-soft);color:var(--vf-amber-ink);border:1px solid rgba(245,158,11,.3)">Past Date</span>` : ''}
+            ${isFut ? `<span class="vf-badge" style="background:var(--vf-indigo-soft);color:var(--vf-indigo-ink);border:1px solid rgba(99,102,241,.3)">Future Date</span>` : ''}
+          </div>
+          ${right}
+        </div>`;
+      }
+
+      function renderHome() {
+        const d = getDay(), p = state.profile, tot = sumDay(d), remCal = p.targets.calories - tot.calories;
+        const dispW = d.weightKg !== null ? d.weightKg : p.currentWeightKg;
+        const deltaW = round1(p.currentWeightKg - p.targetWeightKg);
+        const journey = Math.abs(p.startWeightKg - p.targetWeightKg);
+        const doneW = p.goalType === 'Bulk' ? Math.max(0, p.currentWeightKg - p.startWeightKg) : Math.max(0, p.startWeightKg - p.currentWeightKg);
+        const km = ((d.steps * p.targets.strideLengthCm) / 100000).toFixed(2);
+        const gDone = p.groomingChecklist.filter((i) => d.groomingDone[i.id]).length;
+        const sDone = p.supplementsChecklist.filter((i) => d.supplementsDone[i.id]).length;
+        const gPend = p.groomingChecklist.length - gDone, missSleep = d.sleepHours === null;
+        const dismissed = state.settings.closeoutBannerDismissedDates.includes(selectedDate);
+        const blurMood = state.settings.privacyBlurActive && state.settings.blurOnLaunch.mood;
+
+        let closeout = '';
+        if (!dismissed) {
+          if (gPend === 0 && !missSleep) {
+            closeout = `<div class="banner banner-emerald"><span><strong>Done for Today:</strong> Grooming &amp; sleep check-in complete.</span><button data-act="dismiss-closeout" style="font-weight:600;text-decoration:underline">Hide</button></div>`;
+          } else {
+            const parts = [];
+            if (gPend > 0) parts.push(`${gPend} grooming item${gPend === 1 ? '' : 's'}`);
+            if (missSleep) parts.push('sleep check-in');
+            closeout = `<div class="banner banner-amber"><span><strong>Done for Today check:</strong> Pending ${parts.join(' and ')} (non-blocking).</span><button data-act="dismiss-closeout" style="font-weight:600;text-decoration:underline">Dismiss</button></div>`;
+          }
+        }
+
+        return `<div class="stack">
+          <div class="stack-sm">
+            <div class="between">
+              <div><h1 class="h1">Daily Record</h1><p class="sub">Track weight, macros, hydration, steps, sleep, mood &amp; routines.</p></div>
+              <span class="vf-badge" style="background:var(--vf-emerald-soft);color:var(--vf-emerald-ink);border:1px solid rgba(16,185,129,.25)">Goal: ${esc(p.goalType)}</span>
+            </div>
+            ${dateBar(`<div class="row">
+              <button data-act="open-add-meal" class="vf-btn vf-btn-sm vf-btn-primary">${ic('plus', 14)} Meal</button>
+              <button data-act="open-weight" class="vf-btn vf-btn-sm vf-btn-secondary">+ Weight</button>
+              <button data-nav="workout" class="vf-btn vf-btn-sm vf-btn-secondary">+ Workout</button>
+            </div>`)}
+          </div>
+          ${closeout}
+          <div class="grid-2">
+            <div class="vf-card stack-sm">
+              <div class="between-top">
+                <div><h2 class="h2">Weight</h2><p class="sub">${d.weightKg !== null ? 'Logged on date' : 'Latest synced'}</p></div>
+                <button data-act="open-weight" class="vf-btn vf-btn-sm vf-btn-secondary">+ Log</button>
+              </div>
+              <div class="between tabular-nums">
+                <div><span class="big-num">${dispW.toFixed(1)}</span> <span style="color:var(--vf-text-m);font-size:13px">kg</span></div>
+                <span class="vf-pill">${Math.abs(deltaW) < 0.2 ? 'At target' : `${Math.abs(deltaW).toFixed(1)} kg ${deltaW > 0 ? 'to lose' : 'to gain'}`}</span>
+              </div>
+              ${bar(journey > 0 ? doneW : 1, journey > 0 ? journey : 1, 'emerald', false, true)}
+              <div class="grid-3 tabular-nums" style="font-size:12px">
+                <div><div style="color:var(--vf-text-m)">Start</div><strong>${p.startWeightKg.toFixed(1)} kg</strong></div>
+                <div style="text-align:center"><div style="color:var(--vf-text-m)">Current</div><strong style="color:var(--vf-emerald)">${p.currentWeightKg.toFixed(1)} kg</strong></div>
+                <div style="text-align:right"><div style="color:var(--vf-text-m)">Target</div><strong>${p.targetWeightKg.toFixed(1)} kg</strong></div>
+              </div>
+            </div>
+
+            <div class="vf-card stack-sm">
+              <div class="between-top">
+                <div><h2 class="h2">Calories &amp; Macros</h2><button data-nav="diet" class="sub" style="padding:0;text-decoration:underline">Open Diet log →</button></div>
+                <button data-act="open-add-meal" class="vf-btn vf-btn-sm vf-btn-secondary">+ Meal</button>
+              </div>
+              <div class="between tabular-nums">
+                <div><span class="med-num">${tot.calories}</span> <span style="color:var(--vf-text-m);font-size:12px">/ ${p.targets.calories} kcal</span></div>
+                <span style="font-size:12px;font-weight:600;color:${remCal < 0 ? 'var(--vf-rose)' : 'var(--vf-emerald)'}">${remCal < 0 ? `${Math.abs(remCal)} over` : `${remCal} left`}</span>
+              </div>
+              ${bar(tot.calories, p.targets.calories, 'emerald', true)}
+              <div class="grid-3 tabular-nums" style="font-size:11px">
+                ${[['Protein', tot.protein, p.targets.protein, 'indigo', false], ['Carbs', tot.carbs, p.targets.carbs, 'amber', true], ['Fat', tot.fat, p.targets.fat, 'emerald', true]].map(([l, v, t, c, od]) => `
+                  <div style="display:flex;flex-direction:column;gap:4px">
+                    <div class="between"><strong>${l}</strong><span style="color:var(--vf-text-m)">${round1(t - v)}g</span></div>
+                    ${bar(v, t, c, od, true)}
+                    <span style="color:var(--vf-text-m)"><strong style="color:var(--vf-text)">${v}</strong>/${t}g</span>
+                  </div>`).join('')}
+              </div>
+            </div>
+
+            <div class="vf-card stack-sm">
+              <div class="between-top">
+                <div><h2 class="h2">Water Tracker</h2><p class="sub tabular-nums">${Math.max(0, p.targets.waterMl - d.waterMl)} ml remaining</p></div>
+                <span class="vf-pill tabular-nums">${Math.round((d.waterMl / Math.max(1, p.targets.waterMl)) * 100)}%</span>
+              </div>
+              <div class="between tabular-nums">
+                <div><span class="med-num">${d.waterMl}</span> <span style="color:var(--vf-text-m);font-size:12px">ml</span></div>
+                <span style="font-size:12px;color:var(--vf-text-m)">${(d.waterMl / 1000).toFixed(2)} L / ${(p.targets.waterMl / 1000).toFixed(2)} L</span>
+              </div>
+              ${bar(d.waterMl, p.targets.waterMl, d.waterMl >= p.targets.waterMl ? 'emerald' : 'indigo')}
+              <div class="grid-3">
+                <button data-act="water" data-amt="250" class="vf-btn vf-btn-muted tabular-nums">+250ml</button>
+                <button data-act="water" data-amt="500" class="vf-btn vf-btn-primary tabular-nums">+500ml</button>
+                <button data-act="water-undo" class="vf-btn vf-btn-secondary" ${d.waterEvents.length ? '' : 'disabled'}>${ic('undo', 13)} Undo</button>
+              </div>
+            </div>
+
+            <div class="vf-card stack-sm">
+              <div class="between-top">
+                <div><h2 class="h2">Steps &amp; Distance</h2><p class="sub tabular-nums">Stride: ${p.targets.strideLengthCm} cm</p></div>
+                <span class="vf-pill tabular-nums">${Math.round((d.steps / Math.max(1, p.targets.steps)) * 100)}%</span>
+              </div>
+              <div class="between tabular-nums">
+                <div><span class="med-num">${d.steps.toLocaleString()}</span> <span style="color:var(--vf-text-m);font-size:12px">/ ${p.targets.steps.toLocaleString()}</span></div>
+                <strong style="color:var(--vf-indigo)">${km} km</strong>
+              </div>
+              ${bar(d.steps, p.targets.steps, d.steps >= p.targets.steps ? 'emerald' : 'indigo')}
+              <form data-form="steps" style="display:flex;gap:8px">
+                <input name="steps" inputmode="numeric" value="${d.steps || ''}" placeholder="Enter steps" class="vf-input tabular-nums" />
+                <button type="submit" class="vf-btn vf-btn-muted">Save</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="vf-card stack-sm">
+            <div class="between" style="padding-bottom:10px;border-bottom:1px solid var(--vf-border)">
+              <div><h2 class="h2">Sleep &amp; Mood Strip</h2><p class="sub">Timestamped check-ins &amp; optional trigger tags</p></div>
+              <form data-form="sleep" class="row">
+                <label style="font-size:12px;color:var(--vf-text-2)">Sleep (hrs)</label>
+                <input name="sleep" inputmode="decimal" value="${d.sleepHours !== null ? d.sleepHours : ''}" placeholder="7.5" class="vf-input tabular-nums" style="width:76px;text-align:center" />
+                <button type="submit" class="vf-btn vf-btn-sm vf-btn-muted">Save</button>
+              </form>
+            </div>
+            <div class="${blurMood ? 'vf-blur' : 'vf-reveal'} stack-sm">
+              <div class="row">${MOOD_LABELS.map((m) => `<button type="button" data-act="mood-chip" data-val="${esc(m)}" class="chip ${moodSel === m ? 'on' : ''}">${esc(m)}</button>`).join('')}</div>
+              <div class="row">${TRIGGER_TAGS.map((t) => `<button type="button" data-act="trig-chip" data-val="${esc(t)}" class="chip-sm ${trigSel.includes(t) ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>
+              <form data-form="mood" style="display:flex;gap:8px;flex-wrap:wrap">
+                <input name="note" placeholder="Optional 1-line note..." class="vf-input" style="flex:1;min-width:180px" />
+                <button type="submit" class="vf-btn vf-btn-primary">Log Mood</button>
+              </form>
+              ${d.moods.length ? `<div class="stack-sm" style="padding-top:10px;border-top:1px solid var(--vf-border)">${d.moods.slice().reverse().map((m) => `
+                <div class="between-top" style="background:var(--vf-canvas);border:1px solid var(--vf-border);border-radius:10px;padding:8px 12px;font-size:12px">
+                  <div><div class="row"><span class="vf-badge" style="background:var(--vf-indigo-soft);color:var(--vf-indigo-ink)">${esc(m.mood)}</span><span class="tabular-nums" style="color:var(--vf-text-m)">${new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>${(m.triggers || []).map((t) => `<span class="vf-pill">${esc(t)}</span>`).join('')}</div>${m.note ? `<div style="margin-top:4px;color:var(--vf-text-2)">${esc(m.note)}</div>` : ''}</div>
+                  <button data-act="del-mood" data-id="${m.id}" class="icon-btn" style="color:var(--vf-rose)">${ic('trash', 14)}</button>
+                </div>`).join('')}</div>` : ''}
+            </div>
+          </div>
+
+          <div class="grid-2">
+            ${[['AM / PM Grooming', p.groomingChecklist, d.groomingDone, 'grm', gDone], ['Supplements / Medicines', p.supplementsChecklist, d.supplementsDone, 'sup', sDone]].map(([t, list, map, k, cnt]) => `
+              <div class="vf-card stack-sm">
+                <div class="between"><div><h2 class="h2">${t}</h2><p class="sub tabular-nums">${cnt} / ${list.length} completed</p></div><button data-nav="profile" style="font-size:12px;color:var(--vf-text-m);text-decoration:underline">Edit</button></div>
+                ${list.map((it) => { const on = Boolean(map[it.id]); return `<button data-act="toggle-chk" data-kind="${k}" data-id="${it.id}" class="chk-row ${on ? 'done' : ''}"><span class="row" style="gap:10px"><span class="chk-box">${on ? ic('check', 12) : ''}</span><span style="${on ? 'text-decoration:line-through;opacity:.75' : ''}">${esc(it.label)}</span></span><span class="vf-pill">${esc(it.period || '')}</span></button>`; }).join('')}
+              </div>`).join('')}
+          </div>
+        </div>`;
+      }
+
+      function renderDiet() {
+        const d = getDay(), tot = sumDay(d), tg = state.profile.targets, yKey = shiftDate(selectedDate, -1);
+        const dup = (d.copyYesterdayDatesUsed || []).includes(yKey);
+        return `<div class="stack">
+          <div class="stack-sm">
+            <div><h1 class="h1">Diet &amp; Macros</h1><p class="sub">Manual-only logs. Zero presets, zero built-in food database, zero auto-estimates.</p></div>
+            ${dateBar(`<div class="row">
+              <button data-act="open-add-meal" class="vf-btn vf-btn-sm vf-btn-primary">${ic('plus', 14)} Add Food</button>
+              <button data-act="open-saved" class="vf-btn vf-btn-sm vf-btn-secondary">${ic('book', 14)} Saved Foods (${state.savedFoods.length})</button>
+              <button data-act="copy-yesterday" class="vf-btn vf-btn-sm vf-btn-secondary">${ic('copy', 14)} Copy Yesterday</button>
+            </div>`)}
+          </div>
+          ${dup ? `<div class="banner banner-amber"><span><strong>Soft warning:</strong> Already ran Copy Yesterday from ${yKey} into ${selectedDate}.</span></div>` : ''}
+          <div class="vf-card grid-4 tabular-nums">
+            ${[['Calories', tot.calories, tg.calories, 'kcal', 'emerald', true], ['Protein', tot.protein, tg.protein, 'g', 'indigo', false], ['Carbs', tot.carbs, tg.carbs, 'g', 'amber', true], ['Fat', tot.fat, tg.fat, 'g', 'emerald', true]].map(([l, v, t, u, c, od]) => {
+              const rem = round1(t - v);
+              return `<div style="display:flex;flex-direction:column;gap:5px"><div class="between" style="font-size:12px"><strong>${l}</strong><span style="font-weight:600;color:${rem < 0 && od ? 'var(--vf-rose)' : 'var(--vf-emerald)'}">${rem < 0 ? `${Math.abs(rem)} over` : `${rem} left`}</span></div><div><strong style="font-size:18px">${v}</strong> <span style="font-size:11px;color:var(--vf-text-m)">/ ${t} ${u}</span></div>${bar(v, t, c, od, true)}</div>`;
+            }).join('')}
+          </div>
+          ${MEAL_TYPES.map((meal) => {
+            const list = d.meals.filter((m) => m.meal === meal);
+            const sub = list.reduce((a, m) => ({ cal: a.cal + (+m.calories || 0), p: round1(a.p + (+m.protein || 0)), c: round1(a.c + (+m.carbs || 0)), f: round1(a.f + (+m.fat || 0)) }), { cal: 0, p: 0, c: 0, f: 0 });
+            return `<div class="vf-card-flush">
+              <div class="between" style="padding:12px 16px;background:var(--vf-canvas)">
+                <div><h2 class="h2">${meal}</h2><p class="sub tabular-nums"><strong>${Math.round(sub.cal)}</strong> kcal · P ${sub.p}g · C ${sub.c}g · F ${sub.f}g</p></div>
+                <button data-act="open-add-meal" data-meal="${meal}" class="vf-btn vf-btn-sm vf-btn-secondary">${ic('plus', 13)} Add</button>
+              </div>
+              ${list.length ? list.map((it) => `<div class="meal-item">
+                <div><div class="row"><strong>${esc(it.name)}</strong><span class="vf-pill">${esc(it.serving)}</span></div>${it.notes ? `<div class="sub">${esc(it.notes)}</div>` : ''}</div>
+                <div class="row tabular-nums" style="font-size:12px">
+                  <strong>${it.calories} kcal</strong><span style="color:var(--vf-indigo)">P ${it.protein}g</span><span style="color:var(--vf-amber-ink)">C ${it.carbs}g</span><span style="color:var(--vf-emerald-ink)">F ${it.fat}g</span>
+                  <button data-act="edit-meal" data-id="${it.id}" class="icon-btn">${ic('edit', 14)}</button>
+                  <button data-act="del-meal" data-id="${it.id}" class="icon-btn" style="color:var(--vf-rose)">${ic('trash', 14)}</button>
+                </div>
+              </div>`).join('') : `<div style="padding:18px;text-align:center;font-size:12px;color:var(--vf-text-m);border-top:1px solid var(--vf-border)">No items logged for ${meal.toLowerCase()}.</div>`}
+            </div>`;
+          }).join('')}
+        </div>`;
+      }
+
+      function renderProfile() {
+        const p = state.profile, m = calcMetrics(p), days = daysSince(state.settings.lastExportedAt), stale = days === null || days > 14, rp = loadRestore();
+        return `<div class="stack">
+          <div><h1 class="h1">Profile &amp; System</h1><p class="sub">Goals, calculators, checklists, privacy, PIN lock &amp; safe local backups.</p></div>
+          <div class="vf-card stack-sm">
+            <h2 class="h2">Body &amp; Goals</h2>
+            <div class="grid-4">
+              <label class="field">Name<input data-prof="name" value="${esc(p.name)}" class="vf-input" /></label>
+              <label class="field">Start (kg)<input data-prof-num="startWeightKg" inputmode="decimal" value="${p.startWeightKg}" class="vf-input tabular-nums" /></label>
+              <label class="field">Current (kg)<input data-prof-num="currentWeightKg" inputmode="decimal" value="${p.currentWeightKg}" class="vf-input tabular-nums" /></label>
+              <label class="field">Target (kg)<input data-prof-num="targetWeightKg" inputmode="decimal" value="${p.targetWeightKg}" class="vf-input tabular-nums" /></label>
+            </div>
+            <div class="grid-2">
+              <div class="grid-3">${['Cut', 'Recomp', 'Bulk'].map((g) => `<button data-act="set-goal" data-val="${g}" class="vf-btn ${p.goalType === g ? 'vf-btn-primary' : 'vf-btn-secondary'}">${g}</button>`).join('')}</div>
+              <label class="field">Weekly Pace (kg/wk)<input data-prof-num="weeklyPaceKg" inputmode="decimal" value="${p.weeklyPaceKg}" class="vf-input tabular-nums" /></label>
+            </div>
+          </div>
+
+          <div class="vf-card stack-sm">
+            <div class="between"><div><h2 class="h2">BMI, BMR &amp; TDEE Calculator</h2><p class="sub">Mifflin-St Jeor formula with one-click target sync</p></div><button data-act="apply-calc" class="vf-btn vf-btn-sm vf-btn-primary">Apply to Targets</button></div>
+            <div class="grid-4">
+              <label class="field">Age<input data-prof-num="age" inputmode="numeric" value="${p.age}" class="vf-input tabular-nums" /></label>
+              <label class="field">Gender<select data-prof="gender" class="vf-input"><option value="male" ${p.gender === 'male' ? 'selected' : ''}>Male</option><option value="female" ${p.gender === 'female' ? 'selected' : ''}>Female</option></select></label>
+              <label class="field">Height (cm)<input data-prof-num="heightCm" inputmode="decimal" value="${p.heightCm}" class="vf-input tabular-nums" /></label>
+              <label class="field">Activity<select data-prof="activityLevel" class="vf-input">${Object.entries(ACTIVITY_MULT).map(([k, v]) => `<option value="${k}" ${p.activityLevel === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></label>
+            </div>
+            <div class="grid-4 tabular-nums">
+              <div class="vf-card" style="padding:12px;background:var(--vf-canvas)"><div class="sub">BMI</div><div class="med-num">${m.bmi}</div><div style="font-size:11px;color:var(--vf-indigo)">${m.cat}</div></div>
+              <div class="vf-card" style="padding:12px;background:var(--vf-canvas)"><div class="sub">BMR</div><div class="med-num">${m.bmr}</div><div class="sub">kcal rest</div></div>
+              <div class="vf-card" style="padding:12px;background:var(--vf-canvas)"><div class="sub">TDEE</div><div class="med-num">${m.tdee}</div><div class="sub">maintenance</div></div>
+              <div class="vf-card" style="padding:12px;background:var(--vf-emerald-soft);border-color:rgba(16,185,129,.3)"><div style="font-size:11px;color:var(--vf-emerald-ink)">${p.goalType} Target</div><div class="med-num" style="color:var(--vf-emerald-ink)">${m.cal}</div><div style="font-size:11px;color:var(--vf-emerald-ink)">P ${m.pro} · C ${m.carb} · F ${m.fat}</div></div>
+            </div>
+          </div>
+
+          <div class="vf-card stack-sm">
+            <h2 class="h2">Daily Targets</h2>
+            <div class="grid-4">${[['calories', 'Calories'], ['protein', 'Protein (g)'], ['carbs', 'Carbs (g)'], ['fat', 'Fat (g)'], ['waterMl', 'Water (ml)'], ['steps', 'Steps'], ['strideLengthCm', 'Stride (cm)']].map(([k, l]) => `<label class="field">${l}<input data-tgt="${k}" inputmode="decimal" value="${p.targets[k]}" class="vf-input tabular-nums" /></label>`).join('')}</div>
+          </div>
+
+          <div class="vf-card stack-sm">
+            <h2 class="h2">Editable Checklists</h2>
+            <div class="grid-2">${[['AM / PM Grooming', 'grm', p.groomingChecklist], ['Supplements / Medicines', 'sup', p.supplementsChecklist]].map(([t, k, list]) => `
+              <div class="stack-sm" style="background:var(--vf-canvas);border:1px solid var(--vf-border);border-radius:12px;padding:12px">
+                <strong style="font-size:13px">${t}</strong>
+                ${list.map((it, idx) => `<div class="between" style="background:var(--vf-surface);border:1px solid var(--vf-border);border-radius:9px;padding:6px 10px;font-size:12px"><span>${esc(it.label)} <span class="vf-pill">${esc(it.period || '')}</span></span><span class="row" style="gap:2px"><button data-act="chk-move" data-kind="${k}" data-idx="${idx}" data-dir="-1" class="icon-btn" style="width:28px;height:28px">${ic('up', 12)}</button><button data-act="chk-move" data-kind="${k}" data-idx="${idx}" data-dir="1" class="icon-btn" style="width:28px;height:28px">${ic('down', 12)}</button><button data-act="chk-del" data-kind="${k}" data-id="${it.id}" class="icon-btn" style="width:28px;height:28px;color:var(--vf-rose)">${ic('trash', 12)}</button></span></div>`).join('')}
+                <form data-form="add-chk" data-kind="${k}" style="display:flex;gap:6px"><input name="label" placeholder="Add item..." class="vf-input" /><select name="period" class="vf-input" style="width:76px"><option>AM</option><option>PM</option><option>Both</option></select><button type="submit" class="vf-btn vf-btn-sm vf-btn-primary">Add</button></form>
+              </div>`).join('')}</div>
+          </div>
+
+          <div class="vf-card stack-sm">
+            <h2 class="h2">Theme &amp; Privacy</h2>
+            <div class="between" style="background:var(--vf-canvas);border:1px solid var(--vf-border);border-radius:10px;padding:10px 12px">
+              <strong style="font-size:13px">Appearance</strong>
+              <div class="row"><button data-act="set-theme" data-val="light" class="vf-btn vf-btn-sm ${state.settings.theme === 'light' ? 'vf-btn-primary' : 'vf-btn-secondary'}">Normal</button><button data-act="set-theme" data-val="dark" class="vf-btn vf-btn-sm ${state.settings.theme === 'dark' ? 'vf-btn-primary' : 'vf-btn-secondary'}">Dark</button></div>
+            </div>
+            <div class="between" style="background:var(--vf-canvas);border:1px solid var(--vf-border);border-radius:10px;padding:10px 12px">
+              <strong style="font-size:13px">4-Digit PIN Lock (${state.settings.pinEnabled ? 'ON' : 'OFF'})</strong>
+              <div class="row">${state.settings.pinEnabled ? `<button data-act="lock-now" class="vf-btn vf-btn-sm vf-btn-muted">Lock</button><button data-act="disable-pin" class="vf-btn vf-btn-sm vf-btn-danger">Disable</button>` : `<button data-act="open-pin-modal" class="vf-btn vf-btn-sm vf-btn-primary">Enable PIN</button>`}</div>
+            </div>
+            <div class="grid-4">${[['sobriety', 'Sobriety'], ['personalControl', 'Personal Control'], ['mood', 'Mood'], ['spend', 'Spend']].map(([k, l]) => `<label class="between" style="background:var(--vf-canvas);border:1px solid var(--vf-border);border-radius:10px;padding:9px 11px;font-size:12px;cursor:pointer"><span>Blur ${l}</span><input type="checkbox" data-blur-key="${k}" ${state.settings.blurOnLaunch[k] ? 'checked' : ''} /></label>`).join('')}</div>
+          </div>
+
+          <div class="vf-card stack-sm">
+            <div class="between">
+              <div><h2 class="h2">System, Units &amp; Backup</h2><p class="sub tabular-nums">Units: kg · cm · ml · km · ₹ | schemaVersion: 1 | ${Object.keys(state.dailyLogs).length} days · ${state.savedFoods.length} foods</p></div>
+              <span class="vf-badge" style="${stale ? 'background:var(--vf-amber-soft);color:var(--vf-amber-ink);border:1px solid rgba(245,158,11,.35)' : 'background:var(--vf-emerald-soft);color:var(--vf-emerald-ink)'}">${days !== null ? `Exported ${days}d ago${days > 14 ? ' (Stale)' : ''}` : 'Never exported'}</span>
+            </div>
+            <div class="grid-4">
+              <button data-act="export-json" class="vf-btn vf-btn-primary">Export JSON</button>
+              <button data-act="export-csv" class="vf-btn vf-btn-muted">Export CSV</button>
+              <label class="vf-btn vf-btn-muted" style="cursor:pointer">Import JSON<input type="file" data-inp="import-json" accept=".json,application/json" style="display:none" /></label>
+              <button data-act="restore-snap" class="vf-btn vf-btn-amber" ${rp ? '' : 'disabled'}>Restore Snapshot</button>
+            </div>
+            ${rp ? `<p class="sub tabular-nums">Snapshot saved ${new Date(rp.savedAt).toLocaleString()} (before ${esc(rp.reason)}).</p>` : ''}
+            ${importErrs.length ? `<div class="banner banner-rose" style="display:block"><strong>Import rejected:</strong><ul style="margin:4px 0 0;padding-left:18px">${importErrs.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></div>` : ''}
+            <div class="between" style="padding-top:10px;border-top:1px solid var(--vf-border)">
+              <div class="row"><button data-act="load-sample" class="vf-btn vf-btn-sm vf-btn-muted">Load Sample Data</button><button data-act="archive-2027" class="vf-btn vf-btn-sm vf-btn-amber">Archive 2027</button></div>
+              <button data-act="reset-all" class="vf-btn vf-btn-sm vf-btn-danger">Reset All Data</button>
+            </div>
+          </div>
+        </div>`;
+      }
+
+      function renderPlaceholder(title, slice, desc, blurKey) {
+        const blurred = blurKey && state.settings.privacyBlurActive && state.settings.blurOnLaunch[blurKey];
+        return `<div class="stack">
+          <div class="between"><div><h1 class="h1">${title}</h1><p class="sub">${desc}</p></div><span class="vf-badge" style="background:${slice === 'Slice 2' ? 'var(--vf-indigo-soft);color:var(--vf-indigo-ink)' : 'var(--vf-amber-soft);color:var(--vf-amber-ink)'}">Ready for ${slice}</span></div>
+          <div class="vf-card" style="padding:44px 20px;text-align:center">
+            <div class="${blurred ? 'vf-blur' : 'vf-reveal'} stack-sm">
+              <div style="width:48px;height:48px;border-radius:14px;background:var(--vf-muted);color:var(--vf-emerald);display:inline-flex;align-items:center;justify-content:center">${ic(activeTab, 24)}</div>
+              <h2 class="h2">${title} Module Reserved</h2>
+              <p class="sub" style="max-width:360px;margin:0 auto">Schema namespace inside <code>vfit2027_state_v1</code> and Privacy Blur hooks are ready for ${slice}.</p>
+            </div>
+            <div style="margin-top:18px"><button data-nav="home" class="vf-btn vf-btn-primary">Back to Home</button></div>
+          </div>
+        </div>`;
+      }
+
+      function renderModals() {
+        let out = '';
+        if (mealModal) {
+          const e = mealModal.entry || {};
+          out += `<div class="vf-overlay"><div class="vf-modal stack-sm">
+            <div class="between"><h3 class="h2">${mealModal.mode === 'edit' ? 'Edit Food' : 'Add Food Entry'}</h3><button data-act="close-meal-modal" class="icon-btn">${ic('x')}</button></div>
+            <form data-form="meal-modal" class="stack-sm">
+              <div class="grid-2"><label class="field">Date<input name="date" type="date" value="${esc(mealModal.date)}" ${mealModal.mode === 'edit' ? 'disabled' : ''} class="vf-input" required /></label><label class="field">Meal<select name="meal" class="vf-input">${MEAL_TYPES.map((m) => `<option ${m === mealModal.meal ? 'selected' : ''}>${m}</option>`).join('')}</select></label></div>
+              <div class="grid-2"><label class="field">Food Name<input name="name" value="${esc(e.name || '')}" placeholder="e.g. Dal Rice" class="vf-input" required /></label><label class="field">Serving<input name="serving" value="${esc(e.serving || '')}" placeholder="250g" class="vf-input" /></label></div>
+              <div class="grid-4"><label class="field">Kcal<input name="calories" inputmode="numeric" value="${e.calories ?? ''}" class="vf-input tabular-nums" required /></label><label class="field">P (g)<input name="protein" inputmode="decimal" value="${e.protein ?? ''}" class="vf-input tabular-nums" required /></label><label class="field">C (g)<input name="carbs" inputmode="decimal" value="${e.carbs ?? ''}" class="vf-input tabular-nums" /></label><label class="field">F (g)<input name="fat" inputmode="decimal" value="${e.fat ?? ''}" class="vf-input tabular-nums" /></label></div>
+              <label class="field">Notes (optional)<input name="notes" value="${esc(e.notes || '')}" class="vf-input" /></label>
+              ${mealModal.mode === 'add' ? `<label class="row" style="font-size:12px;cursor:pointer"><input type="checkbox" name="saveLib" /> Save to Saved Foods Library</label>` : ''}
+              <div class="row" style="justify-content:flex-end;margin-top:6px"><button type="button" data-act="close-meal-modal" class="vf-btn vf-btn-muted">Cancel</button><button type="submit" class="vf-btn vf-btn-primary">Save</button></div>
+            </form>
+          </div></div>`;
+        }
+        if (weightModal) {
+          const ex = getDay(weightModal.date).weightKg;
+          out += `<div class="vf-overlay"><div class="vf-modal stack-sm" style="max-width:400px">
+            <div class="between"><h3 class="h2">Log Weight</h3><button data-act="close-weight" class="icon-btn">${ic('x')}</button></div>
+            <form data-form="weight-modal" class="stack-sm">
+              <label class="field">Date<input name="date" type="date" value="${weightModal.date}" class="vf-input" required /></label>
+              <label class="field">Weight (kg)<input name="weight" inputmode="decimal" value="${ex !== null ? ex : state.profile.currentWeightKg}" class="vf-input tabular-nums" required /></label>
+              <div class="row" style="justify-content:flex-end"><button type="button" data-act="close-weight" class="vf-btn vf-btn-muted">Cancel</button><button type="submit" class="vf-btn vf-btn-primary">Save Weight</button></div>
+            </form>
+          </div></div>`;
+        }
+        if (savedDrawerOpen) {
+          const filt = state.savedFoods.filter((f) => f.name.toLowerCase().includes(savedSearch.toLowerCase()));
+          out += `<div class="vf-drawer-wrap"><div class="vf-drawer-right stack-sm">
+            <div class="between-top"><div><h3 class="h2">Saved Foods Library</h3><p class="sub">Edits never modify past logs.</p></div><button data-act="close-saved" class="icon-btn">${ic('x')}</button></div>
+            <div class="row"><input data-inp="saved-search" value="${esc(savedSearch)}" placeholder="Search..." class="vf-input" style="flex:1" /><button data-act="new-saved" class="vf-btn vf-btn-sm vf-btn-primary">+ New</button></div>
+            <div class="row">${MEAL_TYPES.map((m) => `<button data-act="saved-meal" data-val="${m}" class="chip ${savedMeal === m ? 'on' : ''}">${m}</button>`).join('')}</div>
+            ${editSavedItem ? `<form data-form="save-lib-item" class="vf-card stack-sm" style="background:var(--vf-canvas);border-color:var(--vf-emerald)">
+              <strong style="font-size:12px">${editSavedItem === 'new' ? 'Create Saved Food' : 'Edit Saved Food'}</strong>
+              <div class="grid-2"><input name="name" value="${esc(editSavedItem.name || '')}" placeholder="Name" class="vf-input" required /><input name="serving" value="${esc(editSavedItem.serving || '')}" placeholder="Serving" class="vf-input" /></div>
+              <div class="grid-4"><input name="calories" inputmode="numeric" value="${editSavedItem.calories ?? ''}" placeholder="Kcal" class="vf-input tabular-nums" required /><input name="protein" inputmode="decimal" value="${editSavedItem.protein ?? ''}" placeholder="P" class="vf-input tabular-nums" required /><input name="carbs" inputmode="decimal" value="${editSavedItem.carbs ?? ''}" placeholder="C" class="vf-input tabular-nums" /><input name="fat" inputmode="decimal" value="${editSavedItem.fat ?? ''}" placeholder="F" class="vf-input tabular-nums" /></div>
+              <div class="row" style="justify-content:flex-end"><button type="button" data-act="cancel-saved-edit" class="vf-btn vf-btn-sm vf-btn-muted">Cancel</button><button type="submit" class="vf-btn vf-btn-sm vf-btn-primary">Save</button></div>
+            </form>` : ''}
+            ${scalingItem ? `<form data-form="scale-saved" class="vf-card stack-sm" style="background:var(--vf-indigo-soft)">
+              <strong style="font-size:12px">Scale "${esc(scalingItem.name)}" → ${savedMeal}</strong>
+              <input name="qty" inputmode="decimal" value="1" placeholder="Multiplier (e.g. 1.5)" class="vf-input tabular-nums" />
+              <div class="row" style="justify-content:flex-end"><button type="button" data-act="cancel-scale" class="vf-btn vf-btn-sm vf-btn-muted">Cancel</button><button type="submit" class="vf-btn vf-btn-sm vf-btn-primary">Log Scaled</button></div>
+            </form>` : ''}
+            ${filt.length ? filt.map((f) => `<div class="vf-card stack-sm" style="background:var(--vf-canvas);padding:12px">
+              <div class="between-top"><div><strong>${esc(f.name)}</strong><div class="sub tabular-nums">${esc(f.serving)} · ${f.calories} kcal · P ${f.protein} · C ${f.carbs} · F ${f.fat}</div></div><span class="row" style="gap:2px"><button data-act="edit-saved" data-id="${f.id}" class="icon-btn" style="width:30px;height:30px">${ic('edit', 13)}</button><button data-act="del-saved" data-id="${f.id}" class="icon-btn" style="width:30px;height:30px;color:var(--vf-rose)">${ic('trash', 13)}</button></span></div>
+              <div class="row"><button data-act="log-saved" data-id="${f.id}" class="vf-btn vf-btn-sm vf-btn-primary">1-Tap → ${savedMeal}</button><button data-act="scale-saved-open" data-id="${f.id}" class="vf-btn vf-btn-sm vf-btn-muted">Scale Qty</button></div>
+            </div>`).join('') : `<div class="vf-card" style="text-align:center;border-style:dashed;color:var(--vf-text-m);font-size:12px">No saved foods yet. Zero built-in food presets.</div>`}
+          </div></div>`;
+        }
+        if (pinModalOpen) {
+          out += `<div class="vf-overlay"><div class="vf-modal stack-sm" style="max-width:340px">
+            <h3 class="h2">Set 4-Digit PIN</h3>
+            <form data-form="set-pin" class="stack-sm">
+              <input name="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4 digits" class="vf-input" style="text-align:center;font-size:20px;letter-spacing:6px" required />
+              <div class="row" style="justify-content:flex-end"><button type="button" data-act="close-pin-modal" class="vf-btn vf-btn-muted">Cancel</button><button type="submit" class="vf-btn vf-btn-primary">Save PIN</button></div>
+            </form>
+          </div></div>`;
+        }
+        if (confirmModal) {
+          out += `<div class="vf-overlay"><div class="vf-modal stack-sm" style="max-width:390px">
+            <h3 class="h2">${esc(confirmModal.title)}</h3>
+            <p class="sub" style="font-size:13px;line-height:1.5">${esc(confirmModal.desc)}</p>
+            <div class="row" style="justify-content:flex-end"><button data-act="cancel-confirm" class="vf-btn vf-btn-muted">Cancel</button><button data-act="ok-confirm" class="vf-btn ${confirmModal.tone === 'amber' ? 'vf-btn-amber' : 'vf-btn-danger'}">${esc(confirmModal.label)}</button></div>
+          </div></div>`;
+        }
+        return out;
+      }
+
+      function render() {
+        const root = document.getElementById('vfit-root');
+        root.className = 'vf-app ' + (state.settings.theme === 'dark' ? 'vfit-dark' : 'vfit-light');
+        if (locked) {
+          root.innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px"><div class="vf-card stack-sm" style="width:100%;max-width:300px;text-align:center;padding:24px">
+            <div style="width:46px;height:46px;border-radius:14px;margin:0 auto;background:var(--vf-emerald-soft);color:var(--vf-emerald);display:flex;align-items:center;justify-content:center">${ic('lock', 22)}</div>
+            <h1 class="h1" style="font-size:18px">Vfit2027 Locked</h1><p class="sub">Enter 4-digit PIN</p>
+            <div class="row" style="justify-content:center;margin:10px 0">${[0,1,2,3].map((i) => `<span class="pin-dot ${pinErr ? 'err' : i < pinBuffer.length ? 'filled' : ''}"></span>`).join('')}</div>
+            ${pinErr ? `<p style="font-size:12px;color:var(--vf-rose);margin:0">${pinErr}</p>` : ''}
+            <div class="pin-grid">${['1','2','3','4','5','6','7','8','9','','0','⌫'].map((k) => k ? `<button data-act="pin-key" data-k="${k}" class="pin-key tabular-nums">${k}</button>` : '<div></div>').join('')}</div>
+          </div></div>`;
+          return;
+        }
+        let main = activeTab === 'home' ? renderHome()
+          : activeTab === 'diet' ? renderDiet()
+          : activeTab === 'profile' ? renderProfile()
+          : activeTab === 'workout' ? renderPlaceholder('Workout', 'Slice 2', 'Strength training log, routines, rest timers & PR badges.')
+          : activeTab === 'progress' ? renderPlaceholder('Progress', 'Slice 2', 'Weight trends, weekly averages & adherence charts.')
+          : activeTab === 'sobriety' ? renderPlaceholder('Sobriety', 'Slice 3', 'Clean streak timers (D:H:M) & urge logs.', 'sobriety')
+          : renderPlaceholder('Spend', 'Slice 3', '₹ money saved & fitness expenses.', 'spend');
+
+        const navHtml = NAV.map((n) => `<button data-nav="${n.id}" class="nav-btn ${activeTab === n.id ? 'active' : ''}"><span class="nav-left">${ic(n.icon, 18)}<span>${n.label}</span></span>${n.s ? `<span class="vf-pill" style="font-size:10px">${n.s}</span>` : ''}</button>`).join('');
+        const brand = `<div style="display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--vf-border)">
+          <div style="width:34px;height:34px;border-radius:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald);display:flex;align-items:center;justify-content:center">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M4.5 6.5L10.5 18.5L19.5 6.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="17.5" r="2.2" fill="#6366F1"/></svg>
+          </div>
+          <div><div style="font-weight:700;font-size:15px">Vfit2027</div><div style="font-size:11px;color:var(--vf-text-m)">Local-first PWA</div></div>
+        </div>`;
+        const footer = `<div class="stack-sm" style="padding:12px;border-top:1px solid var(--vf-border)">
+          <button data-act="toggle-blur" class="vf-btn vf-btn-sm ${state.settings.privacyBlurActive ? 'vf-btn-amber' : 'vf-btn-secondary'}" style="width:100%;justify-content:space-between"><span class="row" style="gap:6px">${ic(state.settings.privacyBlurActive ? 'eyeOff' : 'eye', 14)} Privacy Blur</span><span>${state.settings.privacyBlurActive ? 'ON' : 'OFF'}</span></button>
+          <button data-act="toggle-theme" class="vf-btn vf-btn-sm vf-btn-secondary" style="width:100%;justify-content:space-between"><span class="row" style="gap:6px">${ic(state.settings.theme === 'dark' ? 'moon' : 'sun', 14)} ${state.settings.theme === 'dark' ? 'Dark Mode' : 'Normal Mode'}</span><span style="color:var(--vf-text-m)">Switch</span></button>
+        </div>`;
+
+        root.innerHTML = `
+          <aside class="vf-sidebar">${brand}<nav style="flex:1;padding:10px;overflow-y:auto" class="stack-sm">${navHtml}</nav>${footer}</aside>
+          ${drawerOpen ? `<div class="vf-drawer-wrap"><div class="vf-drawer-left"><div class="between" style="padding:12px 14px;border-bottom:1px solid var(--vf-border)"><strong>Vfit2027</strong><button data-act="close-drawer" class="icon-btn">${ic('x')}</button></div><nav style="flex:1;padding:10px;overflow-y:auto">${navHtml}</nav>${footer}</div><div style="flex:1" data-act="close-drawer"></div></div>` : ''}
+          <div class="vf-main-col">
+            <header class="vf-topbar">
+              <div class="row"><button data-act="open-drawer" class="icon-btn">${ic('menu', 20)}</button><strong>Vfit2027</strong></div>
+              <button data-act="toggle-blur" class="vf-btn vf-btn-sm ${state.settings.privacyBlurActive ? 'vf-btn-amber' : 'vf-btn-secondary'}">${ic(state.settings.privacyBlurActive ? 'eyeOff' : 'eye', 14)} ${state.settings.privacyBlurActive ? 'Blurred' : 'Blur'}</button>
+            </header>
+            <main class="vf-main">${main}</main>
+          </div>
+          <nav class="vf-bottomnav">
+            ${[['home', 'Home', 'home'], ['diet', 'Diet', 'diet'], ['workout', 'Workout', 'workout']].map(([id, l, i]) => `<button data-nav="${id}" style="color:${activeTab === id ? 'var(--vf-emerald)' : 'var(--vf-text-m)'}">${ic(i, 20)}<span>${l}</span></button>`).join('')}
+            <button data-act="open-drawer" style="color:var(--vf-text-m)">${ic('menu', 20)}<span>Menu</span></button>
+          </nav>
+          ${renderModals()}
+          <div class="vf-toasts">${toasts.map((t) => `<div class="vf-toast"><span>${esc(t.message)}</span>${t.onUndo ? `<button data-act="toast-undo" data-id="${t.id}" style="background:var(--vf-muted);color:var(--vf-emerald);padding:4px 8px;border-radius:6px;font-weight:700">Undo</button>` : ''}</div>`).join('')}</div>
+        `;
+      }
+
+      document.addEventListener('click', (e) => {
+        const el = e.target.closest('button, [data-nav], [data-act]');
+        if (!el) return;
+        if (el.dataset.nav) { activeTab = el.dataset.nav; drawerOpen = false; render(); return; }
+        const act = el.dataset.act;
+        if (!act) return;
+        if (act === 'open-drawer') { drawerOpen = true; render(); }
+        else if (act === 'close-drawer') { drawerOpen = false; render(); }
+        else if (act === 'toggle-theme') { state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark'; persist(); render(); }
+        else if (act === 'set-theme') { state.settings.theme = el.dataset.val; persist(); render(); }
+        else if (act === 'toggle-blur') { state.settings.privacyBlurActive = !state.settings.privacyBlurActive; persist(); render(); }
+        else if (act === 'prev-day') { selectedDate = shiftDate(selectedDate, -1); render(); }
+        else if (act === 'next-day') { selectedDate = shiftDate(selectedDate, 1); render(); }
+        else if (act === 'jump-today') { selectedDate = todayKey(); render(); }
+        else if (act === 'dismiss-closeout') { if (!state.settings.closeoutBannerDismissedDates.includes(selectedDate)) state.settings.closeoutBannerDismissedDates.push(selectedDate); persist(); render(); }
+        else if (act === 'water') { const amt = +el.dataset.amt, d = ensureDay(), evt = { id: uid('w'), amountMl: amt, createdAt: new Date().toISOString() }; d.waterMl += amt; d.waterEvents.push(evt); persist(); toast(`+${amt} ml logged`, () => { d.waterMl = Math.max(0, d.waterMl - amt); d.waterEvents = d.waterEvents.filter((x) => x.id !== evt.id); persist(); }); }
+        else if (act === 'water-undo') { const d = ensureDay(); if (d.waterEvents.length) { const p = d.waterEvents.pop(); d.waterMl = Math.max(0, d.waterMl - p.amountMl); persist(); toast(`Undid ${p.amountMl} ml`); } }
+        else if (act === 'mood-chip') { moodSel = el.dataset.val; render(); }
+        else if (act === 'trig-chip') { const v = el.dataset.val; trigSel = trigSel.includes(v) ? trigSel.filter((x) => x !== v) : [...trigSel, v]; render(); }
+        else if (act === 'del-mood') { const d = ensureDay(); d.moods = d.moods.filter((m) => m.id !== el.dataset.id); persist(); toast('Mood removed'); }
+        else if (act === 'toggle-chk') { const d = ensureDay(), map = el.dataset.kind === 'grm' ? d.groomingDone : d.supplementsDone; map[el.dataset.id] = !map[el.dataset.id]; persist(); render(); }
+        else if (act === 'open-weight') { weightModal = { date: selectedDate }; render(); }
+        else if (act === 'close-weight') { weightModal = null; render(); }
+        else if (act === 'open-add-meal') { mealModal = { mode: 'add', meal: el.dataset.meal || 'Breakfast', date: selectedDate }; render(); }
+        else if (act === 'edit-meal') { const en = ensureDay().meals.find((m) => m.id === el.dataset.id); if (en) { mealModal = { mode: 'edit', meal: en.meal, date: selectedDate, entry: en }; render(); } }
+        else if (act === 'close-meal-modal') { mealModal = null; render(); }
+        else if (act === 'del-meal') { const d = ensureDay(), rem = d.meals.find((m) => m.id === el.dataset.id); if (!rem) return; d.meals = d.meals.filter((m) => m.id !== rem.id); persist(); toast(`Removed "${rem.name}"`, () => { d.meals.push(rem); persist(); }); }
+        else if (act === 'copy-yesterday') {
+          const yKey = shiftDate(selectedDate, -1), yLog = state.dailyLogs[yKey];
+          if (!yLog || !yLog.meals.length) { toast(`No meals on ${yKey}`); return; }
+          const d = ensureDay(), dup = d.copyYesterdayDatesUsed.includes(yKey);
+          const cloned = yLog.meals.map((m) => ({ ...m, id: uid('m'), createdAt: new Date().toISOString() }));
+          const ids = new Set(cloned.map((c) => c.id));
+          d.meals.push(...cloned); if (!dup) d.copyYesterdayDatesUsed.push(yKey); persist();
+          toast(dup ? `Copied ${cloned.length} meals again (duplicate)` : `Copied ${cloned.length} meals from ${yKey}`, () => { d.meals = d.meals.filter((m) => !ids.has(m.id)); persist(); });
+        }
+        else if (act === 'open-saved') { savedDrawerOpen = true; render(); }
+        else if (act === 'close-saved') { savedDrawerOpen = false; scalingItem = null; editSavedItem = null; render(); }
+        else if (act === 'saved-meal') { savedMeal = el.dataset.val; render(); }
+        else if (act === 'new-saved') { editSavedItem = 'new'; render(); }
+        else if (act === 'edit-saved') { editSavedItem = state.savedFoods.find((f) => f.id === el.dataset.id); render(); }
+        else if (act === 'cancel-saved-edit') { editSavedItem = null; render(); }
+        else if (act === 'del-saved') { const f = state.savedFoods.find((x) => x.id === el.dataset.id); if (!f) return; state.savedFoods = state.savedFoods.filter((x) => x.id !== f.id); persist(); toast(`Deleted "${f.name}"`, () => { state.savedFoods.unshift(f); persist(); }); }
+        else if (act === 'log-saved') { const f = state.savedFoods.find((x) => x.id === el.dataset.id); if (!f) return; const d = ensureDay(), en = { id: uid('m'), meal: savedMeal, name: f.name, serving: f.serving, calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat, sourceSavedFoodId: f.id, createdAt: new Date().toISOString() }; d.meals.push(en); persist(); toast(`Logged "${f.name}" to ${savedMeal}`, () => { d.meals = d.meals.filter((m) => m.id !== en.id); persist(); }); }
+        else if (act === 'scale-saved-open') { scalingItem = state.savedFoods.find((x) => x.id === el.dataset.id); render(); }
+        else if (act === 'cancel-scale') { scalingItem = null; render(); }
+        else if (act === 'set-goal') { state.profile.goalType = el.dataset.val; persist(); toast(`Goal: ${el.dataset.val}`); }
+        else if (act === 'apply-calc') { const m = calcMetrics(state.profile); Object.assign(state.profile.targets, { calories: m.cal, protein: m.pro, carbs: m.carb, fat: m.fat, waterMl: m.water }); persist(); toast(`Applied ${m.cal} kcal targets`); }
+        else if (act === 'chk-del') { const k = el.dataset.kind === 'grm' ? 'groomingChecklist' : 'supplementsChecklist'; state.profile[k] = state.profile[k].filter((i) => i.id !== el.dataset.id); persist(); render(); }
+        else if (act === 'chk-move') { const k = el.dataset.kind === 'grm' ? 'groomingChecklist' : 'supplementsChecklist', i = +el.dataset.idx, t = i + (+el.dataset.dir), arr = state.profile[k]; if (t >= 0 && t < arr.length) { const [mv] = arr.splice(i, 1); arr.splice(t, 0, mv); persist(); render(); } }
+        else if (act === 'open-pin-modal') { pinModalOpen = true; render(); }
+        else if (act === 'close-pin-modal') { pinModalOpen = false; render(); }
+        else if (act === 'disable-pin') { state.settings.pinEnabled = false; state.settings.pinHash = null; locked = false; persist(); toast('PIN disabled'); }
+        else if (act === 'lock-now') { if (state.settings.pinEnabled) { locked = true; pinBuffer = ''; render(); } }
+        else if (act === 'pin-key') { const k = el.dataset.k; if (k === '⌫') pinBuffer = pinBuffer.slice(0, -1); else if (pinBuffer.length < 4) pinBuffer += k; pinErr = ''; if (pinBuffer.length === 4) { if (hashPin(pinBuffer) === state.settings.pinHash) { locked = false; pinBuffer = ''; } else { pinErr = 'Incorrect PIN'; pinBuffer = ''; } } render(); }
+        else if (act === 'export-json') { state.settings.lastExportedAt = new Date().toISOString(); persist(); const fn = `Vfit2027_backup_${todayKey()}.json`; download(fn, JSON.stringify(state, null, 2), 'application/json'); toast(`Exported ${fn}`); }
+        else if (act === 'export-csv') { const rows = ['date,weight_kg,calories,protein_g,carbs_g,fat_g,water_ml,steps,sleep_hours']; Object.keys(state.dailyLogs).sort().forEach((dk) => { const d = state.dailyLogs[dk], s = sumDay(d); rows.push([dk, d.weightKg ?? '', s.calories, s.protein, s.carbs, s.fat, d.waterMl, d.steps, d.sleepHours ?? ''].join(',')); }); const fn = `Vfit2027_daily_logs_${todayKey()}.csv`; download(fn, rows.join('\n'), 'text/csv;charset=utf-8;'); toast(`Exported ${fn}`); }
+        else if (act === 'restore-snap') { confirmModal = { title: 'Restore Last Snapshot?', desc: 'Reverts to the state captured right before your last Import, Reset, Sample Load, or Archive.', label: 'Restore', tone: 'amber', onConfirm: () => { const rp = loadRestore(); if (rp) { state = migrate(rp.state); persist(); toast('Snapshot restored'); } } }; render(); }
+        else if (act === 'load-sample') {
+          saveRestore('sample'); const t = todayKey(), y = shiftDate(t, -1), now = new Date().toISOString();
+          const oats = { id: uid('food'), name: 'Rolled Oats + Whey', serving: '80g + 1 scoop', calories: 430, protein: 34, carbs: 54, fat: 7 };
+          const bowl = { id: uid('food'), name: 'Paneer Dal Rice Bowl', serving: '380g bowl', calories: 640, protein: 38, carbs: 68, fat: 22 };
+          state.savedFoods = [oats, bowl]; state.profile.startWeightKg = 82.0; state.profile.currentWeightKg = 80.8; state.profile.targetWeightKg = 74.0;
+          state.dailyLogs[y] = { ...emptyDay(y), weightKg: 81.1, waterMl: 3000, steps: 10400, sleepHours: 7.5, meals: [{ id: uid('m'), meal: 'Breakfast', ...oats, createdAt: now }, { id: uid('m'), meal: 'Lunch', ...bowl, createdAt: now }] };
+          state.dailyLogs[t] = { ...emptyDay(t), weightKg: 80.8, waterMl: 1750, waterEvents: [{ id: uid('w'), amountMl: 500, createdAt: now }], steps: 6420, sleepHours: 7.0, meals: [{ id: uid('m'), meal: 'Breakfast', ...oats, createdAt: now }], moods: [{ id: uid('md'), mood: 'Calm', triggers: ['Post-Workout'], note: 'Steady energy.', createdAt: now }] };
+          persist(); toast('Sample data loaded');
+        }
+        else if (act === 'archive-2027') { confirmModal = { title: 'Archive 2027?', desc: 'Saves a Restore Point, downloads Vfit2027_archive JSON, keeps Profile & Saved Foods, and clears daily logs.', label: 'Archive', tone: 'amber', onConfirm: () => { saveRestore('archive'); download(`Vfit2027_archive_${todayKey()}.json`, JSON.stringify(state, null, 2), 'application/json'); state.dailyLogs = {}; state.settings.lastExportedAt = new Date().toISOString(); persist(); toast('Archived & reset logs'); } }; render(); }
+        else if (act === 'reset-all') { confirmModal = { title: 'Reset All Data?', desc: 'Clears all logs, saved foods, and settings. Saves a Restore Point first.', label: 'Reset All', tone: 'danger', onConfirm: () => { saveRestore('reset'); const th = state.settings.theme; state = defaultState(); state.settings.theme = th; persist(); toast('All data reset'); } }; render(); }
+        else if (act === 'cancel-confirm') { confirmModal = null; render(); }
+        else if (act === 'ok-confirm') { const fn = confirmModal && confirmModal.onConfirm; confirmModal = null; if (fn) fn(); render(); }
+        else if (act === 'toast-undo') { const t = toasts.find((x) => x.id === el.dataset.id); if (t && t.onUndo) t.onUndo(); toasts = toasts.filter((x) => x.id !== el.dataset.id); render(); }
+      });
+
+      document.addEventListener('change', (e) => {
+        const el = e.target;
+        if (el.dataset.inp === 'pick-date' && el.value) { selectedDate = el.value; render(); }
+        else if (el.dataset.prof) { state.profile[el.dataset.prof] = el.value; persist(); render(); }
+        else if (el.dataset.profNum) { const v = Number(el.value); if (Number.isFinite(v)) { state.profile[el.dataset.profNum] = v; persist(); render(); } }
+        else if (el.dataset.tgt) { const v = Number(el.value); if (Number.isFinite(v) && v >= 0) { state.profile.targets[el.dataset.tgt] = v; persist(); render(); } }
+        else if (el.dataset.blurKey) { state.settings.blurOnLaunch[el.dataset.blurKey] = el.checked; persist(); render(); }
+        else if (el.dataset.inp === 'import-json' && el.files && el.files[0]) {
+          el.files[0].text().then((txt) => {
+            const errs = []; let parsed;
+            try { parsed = JSON.parse(txt); } catch { errs.push('Invalid JSON syntax.'); }
+            if (parsed) {
+              ['schemaVersion', 'profile', 'settings', 'savedFoods', 'dailyLogs'].forEach((k) => { if (!(k in parsed)) errs.push(`Missing root key: ${k}`); });
+              if (parsed.schemaVersion !== SCHEMA_VERSION) errs.push(`Expected schemaVersion ${SCHEMA_VERSION}.`);
+              if (parsed.dailyLogs && typeof parsed.dailyLogs === 'object') Object.keys(parsed.dailyLogs).forEach((dk) => { if (!isValidDateKey(dk)) errs.push(`Invalid date key: ${dk}`); });
+            }
+            if (errs.length) { importErrs = errs; render(); }
+            else { importErrs = []; saveRestore('import'); state = migrate(parsed); persist(); toast('Backup imported'); }
+          });
+          el.value = '';
+        }
+      });
+
+      document.addEventListener('input', (e) => { if (e.target.dataset.inp === 'saved-search') { savedSearch = e.target.value; render(); } });
+
+      document.addEventListener('submit', (e) => {
+        const f = e.target, kind = f.dataset.form;
+        if (!kind) return; e.preventDefault(); const fd = new FormData(f);
+        if (kind === 'steps') { const val = Math.max(0, Math.round(Number(String(fd.get('steps')).replace(/,/g, '')) || 0)); ensureDay().steps = val; persist(); toast(`Steps saved: ${val.toLocaleString()}`); }
+        else if (kind === 'sleep') { const raw = String(fd.get('sleep') || '').trim(); ensureDay().sleepHours = raw === '' ? null : Math.max(0, Math.min(24, round1(raw))); persist(); toast('Sleep saved'); }
+        else if (kind === 'mood') { const d = ensureDay(), en = { id: uid('md'), mood: moodSel, triggers: [...trigSel], note: String(fd.get('note') || '').trim(), createdAt: new Date().toISOString() }; d.moods.push(en); trigSel = []; persist(); toast(`Mood: ${moodSel}`, () => { d.moods = d.moods.filter((m) => m.id !== en.id); persist(); }); }
+        else if (kind === 'weight-modal') { const dk = String(fd.get('date')), w = round1(fd.get('weight')); if (!Number.isFinite(w) || w < 20 || w > 350) return; const d = ensureDay(dk), prev = d.weightKg; const dup = prev !== null && Math.abs(prev - w) < 0.01; d.weightKg = w; syncWeight(); weightModal = null; persist(); toast(dup ? `Saved ${w} kg (same as previous)` : `Logged ${w} kg`, () => { d.weightKg = prev; syncWeight(); persist(); }); }
+        else if (kind === 'meal-modal') {
+          const dk = mealModal.mode === 'edit' ? mealModal.date : String(fd.get('date')), d = ensureDay(dk);
+          const payload = { meal: String(fd.get('meal')), name: String(fd.get('name')).trim(), serving: String(fd.get('serving')).trim() || '1 serving', calories: Math.round(Number(fd.get('calories')) || 0), protein: round1(fd.get('protein')), carbs: round1(fd.get('carbs')), fat: round1(fd.get('fat')), notes: String(fd.get('notes') || '').trim() };
+          if (mealModal.mode === 'edit' && mealModal.entry) { Object.assign(mealModal.entry, payload); toast('Meal updated'); }
+          else { const en = { id: uid('m'), ...payload, createdAt: new Date().toISOString() }; d.meals.push(en); if (fd.get('saveLib')) state.savedFoods.unshift({ id: uid('food'), name: payload.name, serving: payload.serving, calories: payload.calories, protein: payload.protein, carbs: payload.carbs, fat: payload.fat }); toast(`Added "${payload.name}"`, () => { d.meals = d.meals.filter((m) => m.id !== en.id); persist(); }); }
+          mealModal = null; persist(); render();
+        }
+        else if (kind === 'save-lib-item') {
+          const rec = { id: editSavedItem && editSavedItem !== 'new' ? editSavedItem.id : uid('food'), name: String(fd.get('name')).trim(), serving: String(fd.get('serving')).trim() || '1 serving', calories: Math.round(Number(fd.get('calories')) || 0), protein: round1(fd.get('protein')), carbs: round1(fd.get('carbs')), fat: round1(fd.get('fat')) };
+          if (editSavedItem && editSavedItem !== 'new') state.savedFoods = state.savedFoods.map((x) => x.id === rec.id ? rec : x); else state.savedFoods.unshift(rec);
+          editSavedItem = null; persist(); toast(`Saved "${rec.name}"`);
+        }
+        else if (kind === 'scale-saved' && scalingItem) {
+          const q = Math.max(0.1, Number(fd.get('qty')) || 1), d = ensureDay();
+          d.meals.push({ id: uid('m'), meal: savedMeal, name: scalingItem.name, serving: `${q}× ${scalingItem.serving}`, calories: Math.round(scalingItem.calories * q), protein: round1(scalingItem.protein * q), carbs: round1(scalingItem.carbs * q), fat: round1(scalingItem.fat * q), sourceSavedFoodId: scalingItem.id, createdAt: new Date().toISOString() });
+          scalingItem = null; persist(); toast(`Logged ${q}× to ${savedMeal}`);
+        }
+        else if (kind === 'add-chk') { const lbl = String(fd.get('label') || '').trim(); if (!lbl) return; const k = f.dataset.kind === 'grm' ? 'groomingChecklist' : 'supplementsChecklist'; state.profile[k].push({ id: uid(f.dataset.kind), label: lbl, period: String(fd.get('period') || 'AM') }); persist(); toast(`Added "${lbl}"`); }
+        else if (kind === 'set-pin') { const p = String(fd.get('pin') || ''); if (!/^\d{4}$/.test(p)) { toast('PIN must be 4 digits'); return; } state.settings.pinEnabled = true; state.settings.pinHash = hashPin(p); pinModalOpen = false; persist(); toast('PIN enabled'); }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
