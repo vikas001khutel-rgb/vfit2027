@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vfit2027-pwa-v4';
+const CACHE_NAME = 'vfit2027-pwa-v5';
 const BASE = self.location.pathname.replace(/sw\.js$/, '');
 const SHELL = [
   BASE,
@@ -29,7 +29,6 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML navigation so updates show up immediately on iPhone Safari
   const isDoc =
     e.request.mode === 'navigate' ||
     e.request.destination === 'document' ||
@@ -51,7 +50,6 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Cache-first for static icons/manifest
   e.respondWith(
     caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
       if (res && res.status === 200 && res.type === 'basic') {
