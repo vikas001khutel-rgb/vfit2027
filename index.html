@@ -225,7 +225,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=12', { updateViaCache: 'none' }).then((reg) => {
+        navigator.serviceWorker.register('./sw.js?v=13', { updateViaCache: 'none' }).then((reg) => {
           reg.update().catch(() => {});
         }).catch(() => {});
       });
@@ -595,7 +595,9 @@
       };
 
       // UI state
-      let activeTab = 'home', selectedDate = todayKey(), drawerOpen = false;
+      let lastKnownToday = todayKey();
+      let activeTab = 'home', selectedDate = lastKnownToday, drawerOpen = false;
+      let midnightTimerId = null;
       let weightModal = null, confirmModal = null, pinModalOpen = false;
       let habitModal = null, urgeModal = null, expenseModal = null, measModal = null;
       let routineModal = null; // { id?, name, exercises: [{ id, name, mode }], newExName }
@@ -679,8 +681,43 @@
         </div>`;
       }
 
-      // Live 1s tick for Sobriety timers, Rest Timer, and active Set Hold Timers
+      // Auto-rollover at local 12:00 AM midnight (handles overnight iPhone PWA, bfcache & background wake)
+      function scheduleMidnightRollover() {
+        if (midnightTimerId) { clearTimeout(midnightTimerId); midnightTimerId = null; }
+        const now = new Date();
+        const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 250);
+        const ms = Math.max(1000, nextMidnight.getTime() - now.getTime());
+        midnightTimerId = setTimeout(() => { syncDayRollover(true); }, ms);
+      }
+      function syncDayRollover(notify = false) {
+        const nowKey = todayKey();
+        if (nowKey === lastKnownToday) return false;
+        const prevToday = lastKnownToday;
+        const wasOnToday = selectedDate === prevToday;
+        lastKnownToday = nowKey;
+        if (wasOnToday) {
+          selectedDate = nowKey;
+          if (spendMonth === monthKey(prevToday)) spendMonth = monthKey(nowKey);
+        }
+        scheduleMidnightRollover();
+        if (!locked) {
+          render();
+          if (wasOnToday && notify) {
+            toast(`New day (${nowKey}) — switched to Today`, 'info');
+          }
+        }
+        return true;
+      }
+      scheduleMidnightRollover();
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) syncDayRollover(true);
+      });
+      window.addEventListener('pageshow', () => { syncDayRollover(true); });
+      window.addEventListener('focus', () => { syncDayRollover(false); });
+
+      // Live 1s tick for Midnight Rollover, Sobriety timers, Rest Timer, and active Set Hold Timers
       setInterval(() => {
+        syncDayRollover(true);
         if (locked) return;
         if (activeTab === 'sobriety') {
           document.querySelectorAll('[data-live-timer]').forEach((el) => {
@@ -781,7 +818,7 @@
 
             <!-- Water -->
             <div class="vf-card stack-sm">
-              <div class="between-top"><div><h2 class="h2">Water Tracker</h2><p class="sub tabular-nums">${Math.max(0, p.targets.waterMl - d.waterMl)} ml remaining</p></div><span class="vf-pill tabular-nums">${Math.round((d.waterMl / Math.max(1, p.targets.waterMl)) * 100)}%</span></div>
+              <div class="between-top"><div><h2 class="h2">Water Tracker</h2><p class="sub tabular-nums">${Math.max(0, p.targets.waterMl - d.waterMl)} ml remaining · ${selectedDate === todayKey() ? 'resets 12:00 AM' : fmtDate(selectedDate)}</p></div><span class="vf-pill tabular-nums">${Math.round((d.waterMl / Math.max(1, p.targets.waterMl)) * 100)}%</span></div>
               <div class="between tabular-nums"><div><span class="med-num">${d.waterMl}</span> <span style="color:var(--vf-text-m);font-size:12px">ml</span></div><span style="font-size:12px;color:var(--vf-text-m)">${(d.waterMl / 1000).toFixed(2)} L / ${(p.targets.waterMl / 1000).toFixed(2)} L</span></div>
               ${bar(d.waterMl, p.targets.waterMl, d.waterMl >= p.targets.waterMl ? 'emerald' : 'indigo')}
               <div class="grid-3">
@@ -1448,7 +1485,7 @@
           <div style="width:34px;height:34px;border-radius:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald);display:flex;align-items:center;justify-content:center">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M4.5 6.5L10.5 18.5L19.5 6.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="17.5" r="2.2" fill="#6366F1"/></svg>
           </div>
-          <div><div style="font-weight:700;font-size:15px">Vfit2027</div><div style="font-size:11px;color:var(--vf-text-m)">v12 · Clean Edition</div></div>
+          <div><div style="font-weight:700;font-size:15px">Vfit2027</div><div style="font-size:11px;color:var(--vf-text-m)">v13 · Midnight Auto-Reset</div></div>
         </div>`;
         const footer = `<div class="stack-sm" style="padding:12px;border-top:1px solid var(--vf-border)">
           <button data-act="toggle-blur" class="vf-btn vf-btn-sm ${state.settings.privacyBlurActive ? 'vf-btn-amber' : 'vf-btn-secondary'}" style="width:100%;justify-content:space-between"><span class="row" style="gap:6px">${ic(state.settings.privacyBlurActive ? 'eyeOff' : 'eye', 14)} Privacy Blur</span><span>${state.settings.privacyBlurActive ? 'ON' : 'OFF'}</span></button>
@@ -1458,10 +1495,10 @@
 
         root.innerHTML = `
           <aside class="vf-sidebar">${brand}<nav style="flex:1;padding:10px;overflow-y:auto" class="stack-sm">${navHtml}</nav>${footer}</aside>
-          ${drawerOpen ? `<div class="vf-drawer-wrap" data-overlay="drawer"><div class="vf-drawer-left"><div class="between" style="padding:12px 14px;border-bottom:1px solid var(--vf-border)"><strong>Vfit2027 v12</strong><button data-act="close-drawer" class="icon-btn">${ic('x')}</button></div><nav style="flex:1;padding:10px;overflow-y:auto">${navHtml}</nav>${footer}</div><div style="flex:1" data-act="close-drawer"></div></div>` : ''}
+          ${drawerOpen ? `<div class="vf-drawer-wrap" data-overlay="drawer"><div class="vf-drawer-left"><div class="between" style="padding:12px 14px;border-bottom:1px solid var(--vf-border)"><strong>Vfit2027 v13</strong><button data-act="close-drawer" class="icon-btn">${ic('x')}</button></div><nav style="flex:1;padding:10px;overflow-y:auto">${navHtml}</nav>${footer}</div><div style="flex:1" data-act="close-drawer"></div></div>` : ''}
           <div class="vf-main-col">
             <header class="vf-topbar">
-              <div class="row"><button data-act="open-drawer" class="icon-btn">${ic('menu', 20)}</button><strong>Vfit2027</strong><span class="vf-pill" style="font-size:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald-ink)">v12</span></div>
+              <div class="row"><button data-act="open-drawer" class="icon-btn">${ic('menu', 20)}</button><strong>Vfit2027</strong><span class="vf-pill" style="font-size:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald-ink)">v13</span></div>
               <button data-act="toggle-blur" class="vf-btn vf-btn-sm ${state.settings.privacyBlurActive ? 'vf-btn-amber' : 'vf-btn-secondary'}">${ic(state.settings.privacyBlurActive ? 'eyeOff' : 'eye', 14)} ${state.settings.privacyBlurActive ? 'Blurred' : 'Blur'}</button>
             </header>
             <main class="vf-main">${main}</main>
@@ -1522,10 +1559,10 @@
         else if (act === 'toggle-blur') { state.settings.privacyBlurActive = !state.settings.privacyBlurActive; revealedSections = { sobriety: false, spend: false, measurements: false }; persist(); render(); }
         else if (act === 'prev-day') { selectedDate = shiftDate(selectedDate, -1); render(); }
         else if (act === 'next-day') { selectedDate = shiftDate(selectedDate, 1); render(); }
-        else if (act === 'jump-today') { selectedDate = todayKey(); render(); }
-        else if (act === 'water') { const amt = +el.dataset.amt, d = ensureDay(), evt = { id: uid('w'), amountMl: amt, createdAt: new Date().toISOString() }; d.waterMl += amt; d.waterEvents.push(evt); persist(); render(); toast(`+${amt} ml logged`, 'info', () => { d.waterMl = Math.max(0, d.waterMl - amt); d.waterEvents = d.waterEvents.filter((x) => x.id !== evt.id); persist(); }); }
-        else if (act === 'water-undo') { const d = ensureDay(); if (d.waterEvents.length) { const p = d.waterEvents.pop(); d.waterMl = Math.max(0, d.waterMl - p.amountMl); persist(); render(); toast(`Undid ${p.amountMl} ml`, 'info'); } }
-        else if (act === 'open-weight') { weightModal = { date: selectedDate }; render(); }
+        else if (act === 'jump-today') { lastKnownToday = todayKey(); selectedDate = lastKnownToday; render(); }
+        else if (act === 'water') { syncDayRollover(true); const amt = +el.dataset.amt, d = ensureDay(), evt = { id: uid('w'), amountMl: amt, createdAt: new Date().toISOString() }; d.waterMl += amt; d.waterEvents.push(evt); persist(); render(); toast(`+${amt} ml logged (${fmtDate(selectedDate)})`, 'info', () => { d.waterMl = Math.max(0, d.waterMl - amt); d.waterEvents = d.waterEvents.filter((x) => x.id !== evt.id); persist(); }); }
+        else if (act === 'water-undo') { syncDayRollover(false); const d = ensureDay(); if (d.waterEvents.length) { const p = d.waterEvents.pop(); d.waterMl = Math.max(0, d.waterMl - p.amountMl); persist(); render(); toast(`Undid ${p.amountMl} ml`, 'info'); } }
+        else if (act === 'open-weight') { syncDayRollover(false); weightModal = { date: selectedDate }; render(); }
         // Body Measurements
         else if (act === 'open-meas') { measModal = { entry: null }; render(); }
         else if (act === 'edit-meas') { const entry = state.measurements.find((x) => x.id === el.dataset.id); if (entry) { measModal = { entry }; render(); } }
@@ -1597,6 +1634,7 @@
 
         // Active Workout actions
         else if (act === 'start-workout') {
+          syncDayRollover(false);
           activeTab = 'workout';
           workoutDraft = { id: null, routineId: null, date: selectedDate, title: 'Push Day', durationMin: 45, notes: '', exercises: [] };
           invalidSetIds = new Set(); newExName = ''; restSec = 0; restRunning = false; activeSetTimer = null;
