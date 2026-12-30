@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Vfit2027" />
-  <meta name="description" content="Vfit2027 — Local-first personal transformation tracker for weight, diet, body measurements, workouts, routines, sobriety, and spending." />
+  <meta name="description" content="Vfit2027 — Local-first personal transformation tracker for weight, water, body measurements, workouts, routines, sobriety, and spending." />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
@@ -225,7 +225,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=11', { updateViaCache: 'none' }).then((reg) => {
+        navigator.serviceWorker.register('./sw.js?v=12', { updateViaCache: 'none' }).then((reg) => {
           reg.update().catch(() => {});
         }).catch(() => {});
       });
@@ -235,7 +235,6 @@
       const STORAGE_KEY = 'vfit2027_state_v1';
       const RESTORE_KEY = 'vfit2027_restore_point';
       const SCHEMA_VERSION = 1;
-      const MEAL_TYPES = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
       const EXPENSE_CATS = ['Food & Protein', 'Supplements', 'Gym & Gear', 'Medical', 'Travel', 'Personal', 'Other'];
       const MILESTONES = [1, 3, 7, 14, 30, 60, 90, 180, 365];
       const DAILY_QUOTES = [
@@ -365,7 +364,7 @@
         const low = String(name || '').toLowerCase();
         return TIMER_EXERCISE_KEYWORDS.some((kw) => low.includes(kw));
       };
-      const emptyDay = (date) => ({ date, weightKg: null, meals: [], waterMl: 0, waterEvents: [], copyYesterdayDatesUsed: [] });
+      const emptyDay = (date) => ({ date, weightKg: null, waterMl: 0, waterEvents: [] });
       const defaultSobriety = () => ({
         habits: [
           { id: 'sob_smoke', name: 'No Smoking', startAt: new Date(Date.now() - 86400000 * 1).toISOString(), dailyCost: 200, resets: [], urges: [] },
@@ -375,453 +374,12 @@
       const defaultSpend = () => ({ monthlyBudget: 15000, expenses: [] });
       const defaultWorkouts = () => ({ sessions: [], routines: [] });
 
-      const INDIAN_FOOD_CATS = ["All","Raw Ingredients (100g)","Raw Vegetables","Fruits","Dry Fruits & Seeds","Veg Protein","Non-Veg & Eggs","Breakfast & Tiffin","Roti & Breads","Rice & Meals","Dals & Legumes","Sabzi & Curries","Raita & Salad","Dairy & Drinks","Snacks & Street","Sweets & Extras"];
-      const INDIAN_FOOD_DB = [
-        {"id":"in_roti","name":"Wheat Roti / Phulka / Chapati","cat":"Roti & Breads","type":"veg","serving":"1 medium (~35g atta)","calories":105,"protein":3.5,"carbs":21,"fat":0.7,"fiber":2.8},
-        {"id":"in_roti_small","name":"Small Wheat Roti (Phulka)","cat":"Roti & Breads","type":"veg","serving":"1 small (~25g atta)","calories":78,"protein":2.6,"carbs":15.6,"fat":0.5,"fiber":2.1},
-        {"id":"in_roti_ghee","name":"Wheat Roti with Ghee","cat":"Roti & Breads","type":"veg","serving":"1 medium + 1 tsp ghee","calories":150,"protein":3.5,"carbs":21,"fat":5.7,"fiber":2.8},
-        {"id":"in_tandoori_roti","name":"Tandoori Roti (Plain)","cat":"Roti & Breads","type":"veg","serving":"1 piece (~45g)","calories":125,"protein":3.8,"carbs":24.5,"fat":1,"fiber":2.8},
-        {"id":"in_butter_roti","name":"Butter Tandoori Roti","cat":"Roti & Breads","type":"veg","serving":"1 piece + butter","calories":165,"protein":3.8,"carbs":24.5,"fat":5.6,"fiber":2.8},
-        {"id":"in_rumali_roti","name":"Rumali Roti","cat":"Roti & Breads","type":"veg","serving":"1 large (~60g)","calories":195,"protein":4.8,"carbs":35,"fat":3.8,"fiber":1.4},
-        {"id":"in_bajra_roti","name":"Bajra Roti (Pearl Millet)","cat":"Roti & Breads","type":"veg","serving":"1 medium (~40g)","calories":120,"protein":3.8,"carbs":22,"fat":1.8,"fiber":3.6},
-        {"id":"in_jowar_roti","name":"Jowar Roti (Sorghum)","cat":"Roti & Breads","type":"veg","serving":"1 medium (~40g)","calories":115,"protein":3.5,"carbs":23,"fat":1,"fiber":3.2},
-        {"id":"in_ragi_roti","name":"Ragi Roti (Finger Millet)","cat":"Roti & Breads","type":"veg","serving":"1 medium (~40g)","calories":118,"protein":2.8,"carbs":24,"fat":0.9,"fiber":3.8},
-        {"id":"in_makki_roti","name":"Makki ki Roti (Cornbread)","cat":"Roti & Breads","type":"veg","serving":"1 medium (~45g)","calories":145,"protein":3,"carbs":28,"fat":2.2,"fiber":3.2},
-        {"id":"in_missi_roti","name":"Besan Missi Roti","cat":"Roti & Breads","type":"veg","serving":"1 medium","calories":145,"protein":6.5,"carbs":20,"fat":4.2,"fiber":3.8},
-        {"id":"in_multigrain_roti","name":"Multigrain Roti","cat":"Roti & Breads","type":"veg","serving":"1 medium","calories":115,"protein":4.2,"carbs":20,"fat":1.6,"fiber":3.5},
-        {"id":"in_plain_paratha","name":"Plain Triangular Paratha","cat":"Roti & Breads","type":"veg","serving":"1 medium (1 tsp ghee)","calories":210,"protein":5,"carbs":29,"fat":8.2,"fiber":3.2},
-        {"id":"in_lachha_paratha","name":"Lachha Paratha","cat":"Roti & Breads","type":"veg","serving":"1 medium (~90g)","calories":285,"protein":6.2,"carbs":36,"fat":12.8,"fiber":3},
-        {"id":"in_plain_naan","name":"Plain Naan","cat":"Roti & Breads","type":"veg","serving":"1 piece (~85g)","calories":260,"protein":7.5,"carbs":45,"fat":5.2,"fiber":2},
-        {"id":"in_butter_naan","name":"Butter Naan","cat":"Roti & Breads","type":"veg","serving":"1 piece (~95g)","calories":310,"protein":7.8,"carbs":45,"fat":10.8,"fiber":2},
-        {"id":"in_garlic_naan","name":"Garlic Butter Naan","cat":"Roti & Breads","type":"veg","serving":"1 piece (~100g)","calories":325,"protein":8.2,"carbs":46.5,"fat":11.5,"fiber":2.2},
-        {"id":"in_kulcha_plain","name":"Plain Kulcha","cat":"Roti & Breads","type":"veg","serving":"1 piece (~75g)","calories":225,"protein":6.5,"carbs":40,"fat":4.2,"fiber":1.8},
-        {"id":"in_amritsari_kulcha","name":"Amritsari Aloo Kulcha","cat":"Roti & Breads","type":"veg","serving":"1 piece w/ butter","calories":345,"protein":7.5,"carbs":46,"fat":14.5,"fiber":3.2},
-        {"id":"in_puri","name":"Puri (Fried Wheat)","cat":"Roti & Breads","type":"veg","serving":"1 medium (~30g)","calories":125,"protein":2.4,"carbs":14.5,"fat":6.5,"fiber":1.5},
-        {"id":"in_bhatura","name":"Bhatura (Fried Maida)","cat":"Roti & Breads","type":"veg","serving":"1 piece (~80g)","calories":265,"protein":5.5,"carbs":32,"fat":12.8,"fiber":1.2},
-        {"id":"in_ladi_pav","name":"Ladi Pav (White Bun)","cat":"Roti & Breads","type":"veg","serving":"1 pav (~40g)","calories":115,"protein":3.2,"carbs":21.5,"fat":1.8,"fiber":1},
-        {"id":"in_brown_bread","name":"Whole Wheat Brown Bread","cat":"Roti & Breads","type":"veg","serving":"2 slices (~60g)","calories":155,"protein":5.6,"carbs":28,"fat":2.1,"fiber":3.6},
-        {"id":"in_white_bread","name":"White Bread Slice","cat":"Roti & Breads","type":"veg","serving":"2 slices (~50g)","calories":135,"protein":4,"carbs":26,"fat":1.5,"fiber":1.2},
-        {"id":"in_white_rice","name":"Steamed White Rice","cat":"Rice & Meals","type":"veg","serving":"1 katori cooked (150g)","calories":195,"protein":3.8,"carbs":42,"fat":0.4,"fiber":0.6},
-        {"id":"in_basmati_rice","name":"Boiled Basmati Rice","cat":"Rice & Meals","type":"veg","serving":"1 katori cooked (150g)","calories":182,"protein":3.6,"carbs":39.5,"fat":0.5,"fiber":0.8},
-        {"id":"in_brown_rice","name":"Steamed Brown Rice","cat":"Rice & Meals","type":"veg","serving":"1 katori cooked (150g)","calories":168,"protein":3.8,"carbs":35,"fat":1.4,"fiber":2.7},
-        {"id":"in_jeera_rice","name":"Jeera Rice","cat":"Rice & Meals","type":"veg","serving":"1 katori (150g)","calories":230,"protein":4,"carbs":41,"fat":5.2,"fiber":0.9},
-        {"id":"in_matar_pulao","name":"Matar Pulao (Peas Rice)","cat":"Rice & Meals","type":"veg","serving":"1 katori (170g)","calories":240,"protein":5.2,"carbs":41.5,"fat":5.8,"fiber":2.8},
-        {"id":"in_veg_pulao","name":"Veg Pulao","cat":"Rice & Meals","type":"veg","serving":"1 katori (180g)","calories":245,"protein":5,"carbs":40,"fat":7,"fiber":2.8},
-        {"id":"in_fried_rice","name":"Veg Fried Rice","cat":"Rice & Meals","type":"veg","serving":"1 plate (220g)","calories":330,"protein":6.2,"carbs":52,"fat":10.5,"fiber":3},
-        {"id":"in_chicken_fried_rice","name":"Chicken Fried Rice","cat":"Rice & Meals","type":"nonveg","serving":"1 plate (240g)","calories":385,"protein":18.5,"carbs":50,"fat":12.2,"fiber":2.5},
-        {"id":"in_khichdi","name":"Moong Dal Khichdi","cat":"Rice & Meals","type":"veg","serving":"1 bowl (250g)","calories":240,"protein":8.5,"carbs":41,"fat":4.2,"fiber":3.5},
-        {"id":"in_veg_khichdi","name":"Vegetable Dal Khichdi","cat":"Rice & Meals","type":"veg","serving":"1 bowl (250g)","calories":255,"protein":8.8,"carbs":42,"fat":5.5,"fiber":4.5},
-        {"id":"in_curd_rice","name":"Curd Rice (Thayir Sadam)","cat":"Rice & Meals","type":"veg","serving":"1 bowl (200g)","calories":225,"protein":6.2,"carbs":36,"fat":6,"fiber":1.2},
-        {"id":"in_lemon_rice","name":"Lemon Rice","cat":"Rice & Meals","type":"veg","serving":"1 bowl (200g)","calories":270,"protein":4.8,"carbs":44,"fat":8.2,"fiber":2},
-        {"id":"in_dal_chawal","name":"Dal Chawal Bowl (Home-style)","cat":"Rice & Meals","type":"veg","serving":"1 plate (300g)","calories":360,"protein":11.3,"carbs":64,"fat":5.6,"fiber":5.1},
-        {"id":"in_rajma_chawal","name":"Rajma Chawal Bowl","cat":"Rice & Meals","type":"veg","serving":"1 plate (250g)","calories":395,"protein":12.5,"carbs":65,"fat":6.6,"fiber":10.8},
-        {"id":"in_chole_chawal","name":"Chole Chawal Bowl","cat":"Rice & Meals","type":"veg","serving":"1 plate (300g)","calories":425,"protein":13.4,"carbs":73.5,"fat":8.6,"fiber":9.2},
-        {"id":"in_kadhi_chawal","name":"Kadhi Chawal Bowl","cat":"Rice & Meals","type":"veg","serving":"1 plate (300g)","calories":385,"protein":9.3,"carbs":60,"fat":10.9,"fiber":2.8},
-        {"id":"in_veg_biryani","name":"Veg Biryani","cat":"Rice & Meals","type":"veg","serving":"1 plate (250g)","calories":335,"protein":7.2,"carbs":52,"fat":10.8,"fiber":3.2},
-        {"id":"in_paneer_biryani","name":"Paneer Biryani","cat":"Rice & Meals","type":"veg","serving":"1 plate (250g)","calories":364,"protein":11.3,"carbs":48,"fat":14,"fiber":1.5},
-        {"id":"in_egg_biryani","name":"Egg Biryani","cat":"Rice & Meals","type":"egg","serving":"1 plate (260g)","calories":375,"protein":14,"carbs":48,"fat":13.5,"fiber":1.4},
-        {"id":"in_chicken_biryani","name":"Chicken Biryani","cat":"Rice & Meals","type":"nonveg","serving":"1 plate (250g)","calories":336,"protein":16.1,"carbs":41,"fat":11.5,"fiber":1.2},
-        {"id":"in_mutton_biryani","name":"Mutton Biryani","cat":"Rice & Meals","type":"nonveg","serving":"1 plate (250g)","calories":410,"protein":18.5,"carbs":42,"fat":18.5,"fiber":1.2},
-        {"id":"in_dal_tadka","name":"Yellow Dal Tadka (Arhar/Toor)","cat":"Dals & Legumes","type":"veg","serving":"1 katori (150g)","calories":165,"protein":7.5,"carbs":22,"fat":5.2,"fiber":4.5},
-        {"id":"in_arhar_dal","name":"Simple Arhar / Toor Dal","cat":"Dals & Legumes","type":"veg","serving":"1 katori (150g)","calories":140,"protein":7.4,"carbs":21.5,"fat":2.6,"fiber":4.4},
-        {"id":"in_moong_dal","name":"Yellow Moong Dal","cat":"Dals & Legumes","type":"veg","serving":"1 katori (150g)","calories":145,"protein":8,"carbs":21,"fat":3.2,"fiber":4.2},
-        {"id":"in_green_moong","name":"Sabut Green Moong Dal","cat":"Dals & Legumes","type":"veg","serving":"1 katori (160g)","calories":155,"protein":9.2,"carbs":23,"fat":2.8,"fiber":6.2},
-        {"id":"in_masoor_dal","name":"Masoor Dal (Red Lentil)","cat":"Dals & Legumes","type":"veg","serving":"1 katori (150g)","calories":150,"protein":8.2,"carbs":22,"fat":3,"fiber":4.8},
-        {"id":"in_chana_dal","name":"Chana Dal Tadka","cat":"Dals & Legumes","type":"veg","serving":"1 katori (150g)","calories":175,"protein":8.8,"carbs":24,"fat":4.5,"fiber":5.5},
-        {"id":"in_urad_dal","name":"Kali Urad Dal (Home-style)","cat":"Dals & Legumes","type":"veg","serving":"1 katori (160g)","calories":185,"protein":8.6,"carbs":24,"fat":5.8,"fiber":6},
-        {"id":"in_dal_fry","name":"Dal Fry (Restaurant-style)","cat":"Dals & Legumes","type":"veg","serving":"1 katori (160g)","calories":210,"protein":7.8,"carbs":22.5,"fat":9.8,"fiber":4.6},
-        {"id":"in_dal_makhani","name":"Dal Makhani (Home-style)","cat":"Dals & Legumes","type":"veg","serving":"1 katori (180g)","calories":280,"protein":10.5,"carbs":28,"fat":13.5,"fiber":6.2},
-        {"id":"in_dal_makhani_rest","name":"Dal Makhani (Restaurant)","cat":"Dals & Legumes","type":"veg","serving":"1 katori (180g)","calories":340,"protein":10,"carbs":27,"fat":21,"fiber":5.8},
-        {"id":"in_panchmel_dal","name":"Panchmel / Mix Dal","cat":"Dals & Legumes","type":"veg","serving":"1 katori (160g)","calories":170,"protein":8.5,"carbs":23.5,"fat":4.6,"fiber":5.2},
-        {"id":"in_rajma","name":"Rajma Curry (Healthify ref)","cat":"Dals & Legumes","type":"veg","serving":"1 bowl (250g)","calories":202,"protein":8.7,"carbs":25.3,"fat":6.2,"fiber":10.2},
-        {"id":"in_rajma_katori","name":"Rajma Masala (Thick)","cat":"Dals & Legumes","type":"veg","serving":"1 katori (150g)","calories":185,"protein":7.8,"carbs":25,"fat":5.2,"fiber":7.2},
-        {"id":"in_chole","name":"Chole Sabji (Healthify ref)","cat":"Dals & Legumes","type":"veg","serving":"1 bowl (233g)","calories":358,"protein":14.8,"carbs":48.9,"fat":12.7,"fiber":13.4},
-        {"id":"in_chole_katori","name":"Punjabi Chole (Home-style)","cat":"Dals & Legumes","type":"veg","serving":"1 katori (150g)","calories":231,"protein":9.6,"carbs":31.5,"fat":8.2,"fiber":8.6},
-        {"id":"in_kala_chana_curry","name":"Kala Chana Curry","cat":"Dals & Legumes","type":"veg","serving":"1 katori (180g)","calories":210,"protein":10,"carbs":29,"fat":5.8,"fiber":8.2},
-        {"id":"in_kabuli_boiled","name":"Boiled Kabuli Chana / Chickpeas","cat":"Dals & Legumes","type":"veg","serving":"100g boiled","calories":164,"protein":8.9,"carbs":27.4,"fat":2.6,"fiber":7.6},
-        {"id":"in_lobiya","name":"Lobiya / Black-eyed Pea Curry","cat":"Dals & Legumes","type":"veg","serving":"1 katori (180g)","calories":195,"protein":9,"carbs":28,"fat":5,"fiber":6.5},
-        {"id":"in_kadhi","name":"Kadhi Pakora","cat":"Dals & Legumes","type":"veg","serving":"1 katori (180g)","calories":190,"protein":5.5,"carbs":18,"fat":10.5,"fiber":2.2},
-        {"id":"in_sambar","name":"Sambar","cat":"Dals & Legumes","type":"veg","serving":"1 katori (150g)","calories":95,"protein":4.2,"carbs":13.5,"fat":2.5,"fiber":3.2},
-        {"id":"in_rasam","name":"Tomato Pepper Rasam","cat":"Dals & Legumes","type":"veg","serving":"1 katori (150g)","calories":48,"protein":1.5,"carbs":6.5,"fat":1.8,"fiber":1.2},
-        {"id":"in_aloo_gobhi","name":"Aloo Gobhi","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (150g)","calories":165,"protein":3.2,"carbs":20,"fat":7.8,"fiber":3.6},
-        {"id":"in_aloo_matar","name":"Aloo Matar Curry","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (160g)","calories":175,"protein":4.5,"carbs":23,"fat":7.2,"fiber":4.2},
-        {"id":"in_aloo_jeera","name":"Jeera Aloo","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (140g)","calories":180,"protein":2.8,"carbs":25,"fat":7.5,"fiber":2.8},
-        {"id":"in_aloo_palak","name":"Aloo Palak","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (150g)","calories":135,"protein":3.5,"carbs":16,"fat":6.2,"fiber":3.8},
-        {"id":"in_aloo_tamatar","name":"Aloo Tamatar Sabzi","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (160g)","calories":145,"protein":2.5,"carbs":19.5,"fat":6.4,"fiber":2.8},
-        {"id":"in_methi_aloo","name":"Methi Aloo","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (140g)","calories":155,"protein":3.6,"carbs":17.5,"fat":7.8,"fiber":3.9},
-        {"id":"in_dum_aloo","name":"Kashmiri Dum Aloo","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (180g)","calories":255,"protein":4.2,"carbs":26,"fat":15,"fiber":3.4},
-        {"id":"in_bhindi","name":"Bhindi Masala","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (150g)","calories":135,"protein":2.8,"carbs":14,"fat":7.5,"fiber":4.4},
-        {"id":"in_lauki","name":"Lauki / Ghiya Sabzi","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (150g)","calories":85,"protein":1.8,"carbs":9,"fat":4.5,"fiber":2.6},
-        {"id":"in_tori","name":"Tori / Ridge Gourd Sabzi","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (150g)","calories":80,"protein":1.5,"carbs":8,"fat":4.4,"fiber":2.4},
-        {"id":"in_tinda","name":"Tinda Masala","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (150g)","calories":88,"protein":1.7,"carbs":9.2,"fat":4.8,"fiber":2.6},
-        {"id":"in_parwal","name":"Aloo Parwal Sabzi","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (150g)","calories":130,"protein":2.4,"carbs":15,"fat":6.6,"fiber":3.2},
-        {"id":"in_karela","name":"Karela Sabzi (Bitter Gourd)","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (140g)","calories":110,"protein":2,"carbs":10.5,"fat":6.8,"fiber":3.8},
-        {"id":"in_mix_veg","name":"Mix Veg Sabzi","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (150g)","calories":145,"protein":3.5,"carbs":16,"fat":7.2,"fiber":4},
-        {"id":"in_baingan_bharta","name":"Baingan Bharta","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (150g)","calories":140,"protein":2.2,"carbs":13,"fat":8.5,"fiber":4.2},
-        {"id":"in_cabbage_matar","name":"Patta Gobhi Matar","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (150g)","calories":115,"protein":2.9,"carbs":13,"fat":5.8,"fiber":3.6},
-        {"id":"in_beans_aloo","name":"French Beans Aloo","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (150g)","calories":125,"protein":3,"carbs":14.5,"fat":6.2,"fiber":4},
-        {"id":"in_sarson_saag","name":"Sarson ka Saag","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (180g)","calories":155,"protein":5,"carbs":12,"fat":9.5,"fiber":5.2},
-        {"id":"in_matar_mushroom","name":"Matar Mushroom Curry","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (170g)","calories":170,"protein":6.2,"carbs":14,"fat":9.8,"fiber":3.8},
-        {"id":"in_mushroom_masala","name":"Mushroom Masala","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (160g)","calories":160,"protein":5.2,"carbs":11.5,"fat":10.2,"fiber":2.8},
-        {"id":"in_palak_paneer","name":"Palak Paneer (Home-style)","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (180g)","calories":265,"protein":13.5,"carbs":10,"fat":19,"fiber":3.2},
-        {"id":"in_matar_paneer","name":"Matar Paneer","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (180g)","calories":290,"protein":13,"carbs":16,"fat":19.5,"fiber":3.8},
-        {"id":"in_kadai_paneer","name":"Kadai Paneer","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (180g)","calories":310,"protein":14,"carbs":12,"fat":22.5,"fiber":3},
-        {"id":"in_shahi_paneer","name":"Shahi Paneer (Home-style)","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (180g)","calories":320,"protein":12.5,"carbs":14,"fat":23.5,"fiber":2},
-        {"id":"in_paneer_butter_masala","name":"Paneer Butter Masala","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (180g)","calories":355,"protein":13,"carbs":15,"fat":27,"fiber":2.2},
-        {"id":"in_chilli_paneer","name":"Chilli Paneer (Dry/Gravy)","cat":"Sabzi & Curries","type":"veg","serving":"1 plate (150g)","calories":295,"protein":14.5,"carbs":16,"fat":19.5,"fiber":1.8},
-        {"id":"in_malai_kofta","name":"Malai Kofta","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (180g)","calories":365,"protein":9,"carbs":22,"fat":27,"fiber":2.8},
-        {"id":"in_chana_palak","name":"Chana Palak Curry","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (180g)","calories":205,"protein":9.8,"carbs":25,"fat":7.2,"fiber":7.8},
-        {"id":"in_paneer_raw","name":"Paneer Raw (Full-fat)","cat":"Veg Protein","type":"veg","serving":"100g","calories":265,"protein":18,"carbs":3.4,"fat":20,"fiber":0,"isRaw":true},
-        {"id":"in_paneer_lowfat","name":"Low-Fat Paneer","cat":"Veg Protein","type":"veg","serving":"100g","calories":175,"protein":21,"carbs":3.5,"fat":8.5,"fiber":0,"isRaw":true},
-        {"id":"in_paneer_bhurji","name":"Paneer Bhurji","cat":"Veg Protein","type":"veg","serving":"1 katori (150g)","calories":295,"protein":19,"carbs":6,"fat":21.5,"fiber":1.2},
-        {"id":"in_paneer_tikka","name":"Paneer Tikka (Grilled)","cat":"Veg Protein","type":"veg","serving":"6 pieces (~150g)","calories":285,"protein":19.5,"carbs":7.5,"fat":19.5,"fiber":1.2},
-        {"id":"in_soya_boiled","name":"Soya Chunks (Boiled)","cat":"Veg Protein","type":"veg","serving":"50g dry weight","calories":172,"protein":26,"carbs":16.5,"fat":0.3,"fiber":6.5,"isRaw":true},
-        {"id":"in_soya_curry","name":"Soya Chunk Curry","cat":"Veg Protein","type":"veg","serving":"50g dry cooked","calories":235,"protein":26.5,"carbs":18,"fat":6,"fiber":6.8},
-        {"id":"in_soya_bhurji","name":"Soya Granules Bhurji","cat":"Veg Protein","type":"veg","serving":"50g dry cooked","calories":240,"protein":26,"carbs":17.5,"fat":6.8,"fiber":6.5},
-        {"id":"in_tofu","name":"Tofu (Firm, Raw/Sautéed)","cat":"Veg Protein","type":"veg","serving":"100g","calories":115,"protein":13,"carbs":2.5,"fat":6,"fiber":1.5,"isRaw":true},
-        {"id":"in_tofu_bhurji","name":"Tofu Bhurji","cat":"Veg Protein","type":"veg","serving":"1 katori (150g)","calories":190,"protein":16.5,"carbs":5.5,"fat":11.2,"fiber":2.4},
-        {"id":"in_kala_chana_chaat","name":"Boiled Kala Chana Chaat","cat":"Veg Protein","type":"veg","serving":"1 bowl (150g)","calories":185,"protein":9.5,"carbs":29,"fat":3,"fiber":8},
-        {"id":"in_sprouts","name":"Moong Sprouts Salad","cat":"Veg Protein","type":"veg","serving":"1 bowl (150g)","calories":125,"protein":8.5,"carbs":21,"fat":0.8,"fiber":5.8},
-        {"id":"in_sprouts_tikki","name":"Mixed Sprouts Chaat","cat":"Veg Protein","type":"veg","serving":"1 bowl (160g)","calories":140,"protein":9,"carbs":23,"fat":1.4,"fiber":6.2},
-        {"id":"in_soya_nuts","name":"Roasted Soya Nuts","cat":"Veg Protein","type":"veg","serving":"30g handful","calories":135,"protein":12.5,"carbs":9,"fat":5.5,"fiber":4.2},
-        {"id":"in_whey_iso","name":"Whey Protein Isolate","cat":"Veg Protein","type":"veg","serving":"1 scoop (~30g)","calories":115,"protein":26,"carbs":1.5,"fat":0.5,"fiber":0},
-        {"id":"in_whey","name":"Whey Protein Concentrate","cat":"Veg Protein","type":"veg","serving":"1 scoop (~30g)","calories":120,"protein":24,"carbs":2.5,"fat":1.5,"fiber":0.5},
-        {"id":"in_plant_pro","name":"Plant / Pea Protein","cat":"Veg Protein","type":"veg","serving":"1 scoop (~35g)","calories":135,"protein":24,"carbs":4,"fat":2,"fiber":2},
-        {"id":"in_egg_whole","name":"Boiled Whole Egg","cat":"Non-Veg & Eggs","type":"egg","serving":"1 large egg","calories":78,"protein":6.3,"carbs":0.6,"fat":5.3,"fiber":0},
-        {"id":"in_egg_white","name":"Boiled Egg White","cat":"Non-Veg & Eggs","type":"egg","serving":"1 large egg white","calories":17,"protein":3.6,"carbs":0.2,"fat":0.1,"fiber":0},
-        {"id":"in_fried_egg","name":"Half-Fry / Fried Egg","cat":"Non-Veg & Eggs","type":"egg","serving":"1 egg, ½ tsp oil","calories":95,"protein":6.3,"carbs":0.6,"fat":7.5,"fiber":0},
-        {"id":"in_omelette","name":"Masala Omelette (2 Eggs)","cat":"Non-Veg & Eggs","type":"egg","serving":"2 eggs, 1 tsp oil","calories":195,"protein":12.8,"carbs":2.5,"fat":14.8,"fiber":0.6},
-        {"id":"in_egg_white_omelette","name":"Egg White Omelette (4 Whites)","cat":"Non-Veg & Eggs","type":"egg","serving":"4 whites + veggies","calories":110,"protein":14.8,"carbs":3.2,"fat":3.8,"fiber":1},
-        {"id":"in_egg_bhurji","name":"Egg Bhurji (2 Eggs)","cat":"Non-Veg & Eggs","type":"egg","serving":"2 eggs, onion-tomato","calories":210,"protein":13,"carbs":4.5,"fat":15.5,"fiber":1},
-        {"id":"in_egg_curry","name":"Egg Curry (2 Eggs)","cat":"Non-Veg & Eggs","type":"egg","serving":"2 eggs + gravy (200g)","calories":265,"protein":14.2,"carbs":9,"fat":18.8,"fiber":1.8},
-        {"id":"in_chicken_breast","name":"Chicken Breast (Grilled/Boiled)","cat":"Non-Veg & Eggs","type":"nonveg","serving":"100g cooked","calories":165,"protein":31,"carbs":0,"fat":3.6,"fiber":0},
-        {"id":"in_chicken_thigh","name":"Chicken Thigh (Boneless Cooked)","cat":"Non-Veg & Eggs","type":"nonveg","serving":"100g cooked","calories":209,"protein":26,"carbs":0,"fat":10.9,"fiber":0},
-        {"id":"in_chicken_masala_fry","name":"Chicken Masala Fry (Healthify ref)","cat":"Non-Veg & Eggs","type":"nonveg","serving":"1 serving (130g)","calories":158,"protein":14.2,"carbs":4.6,"fat":8.9,"fiber":1.5},
-        {"id":"in_chicken_curry","name":"Chicken Curry (Home-style)","cat":"Non-Veg & Eggs","type":"nonveg","serving":"1 katori (180g)","calories":255,"protein":26,"carbs":6,"fat":14,"fiber":1.2},
-        {"id":"in_butter_chicken","name":"Butter Chicken (Murgh Makhani)","cat":"Non-Veg & Eggs","type":"nonveg","serving":"1 katori (180g)","calories":345,"protein":22,"carbs":10,"fat":24,"fiber":1.2},
-        {"id":"in_kadai_chicken","name":"Kadai Chicken","cat":"Non-Veg & Eggs","type":"nonveg","serving":"1 katori (180g)","calories":285,"protein":25,"carbs":7.5,"fat":17,"fiber":1.8},
-        {"id":"in_tandoori_chicken","name":"Tandoori Chicken (Leg/Thigh)","cat":"Non-Veg & Eggs","type":"nonveg","serving":"1 piece (~150g)","calories":240,"protein":28,"carbs":3,"fat":12.5,"fiber":0.5},
-        {"id":"in_chicken_tikka","name":"Chicken Tikka (Grilled)","cat":"Non-Veg & Eggs","type":"nonveg","serving":"6 pieces (~150g)","calories":235,"protein":32,"carbs":4,"fat":9.8,"fiber":0.6},
-        {"id":"in_chicken_malai_tikka","name":"Chicken Malai Tikka","cat":"Non-Veg & Eggs","type":"nonveg","serving":"6 pieces (~150g)","calories":295,"protein":28,"carbs":4.5,"fat":18,"fiber":0.4},
-        {"id":"in_chicken_keema","name":"Chicken Keema Matar","cat":"Non-Veg & Eggs","type":"nonveg","serving":"1 katori (160g)","calories":275,"protein":26.5,"carbs":7,"fat":15.5,"fiber":2},
-        {"id":"in_chicken_soup","name":"Clear Chicken Soup","cat":"Non-Veg & Eggs","type":"nonveg","serving":"1 bowl (250ml)","calories":85,"protein":9.5,"carbs":4,"fat":3.2,"fiber":0.8},
-        {"id":"in_fish_grilled","name":"Grilled Fish (Basa / Rohu)","cat":"Non-Veg & Eggs","type":"nonveg","serving":"100g cooked","calories":140,"protein":22,"carbs":0.5,"fat":5.2,"fiber":0},
-        {"id":"in_fish_curry","name":"Fish Curry (Home-style)","cat":"Non-Veg & Eggs","type":"nonveg","serving":"1 katori (150g)","calories":215,"protein":24,"carbs":4.5,"fat":11,"fiber":0.8},
-        {"id":"in_prawns_cooked","name":"Prawn Curry / Grilled Prawns","cat":"Non-Veg & Eggs","type":"nonveg","serving":"100g prawns cooked","calories":135,"protein":23,"carbs":2,"fat":3.5,"fiber":0.2},
-        {"id":"in_mutton_curry","name":"Mutton Curry (Home-style)","cat":"Non-Veg & Eggs","type":"nonveg","serving":"1 katori (180g)","calories":340,"protein":24,"carbs":6,"fat":24.5,"fiber":1},
-        {"id":"in_mutton_rogan","name":"Mutton Rogan Josh","cat":"Non-Veg & Eggs","type":"nonveg","serving":"1 katori (180g)","calories":365,"protein":25,"carbs":6.5,"fat":26.5,"fiber":1.2},
-        {"id":"in_mutton_keema","name":"Mutton Keema","cat":"Non-Veg & Eggs","type":"nonveg","serving":"1 katori (160g)","calories":355,"protein":24.5,"carbs":5,"fat":26,"fiber":1},
-        {"id":"in_aloo_paratha","name":"Aloo Paratha (Healthify ref)","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium (~100g)","calories":203,"protein":4.8,"carbs":31.2,"fat":6.7,"fiber":4.4},
-        {"id":"in_aloo_paratha_ghee","name":"Aloo Paratha w/ Ghee/Butter","cat":"Breakfast & Tiffin","type":"veg","serving":"1 large + ghee (~120g)","calories":295,"protein":5.8,"carbs":39,"fat":12.8,"fiber":4.2},
-        {"id":"in_paneer_paratha","name":"Paneer Paratha (Healthify ref)","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium (80g)","calories":226,"protein":10.1,"carbs":15.9,"fat":13.7,"fiber":2.4},
-        {"id":"in_gobhi_paratha","name":"Gobhi Paratha","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium (1 tsp ghee)","calories":240,"protein":5.5,"carbs":34,"fat":9,"fiber":4},
-        {"id":"in_pyaz_paratha","name":"Pyaz / Onion Paratha","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium (1 tsp ghee)","calories":235,"protein":5.2,"carbs":33,"fat":9.2,"fiber":3.6},
-        {"id":"in_methi_paratha","name":"Methi Paratha","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium (1 tsp ghee)","calories":210,"protein":5,"carbs":29,"fat":8.2,"fiber":3.8},
-        {"id":"in_mooli_paratha","name":"Mooli / Radish Paratha","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium (1 tsp ghee)","calories":220,"protein":5,"carbs":31.5,"fat":8.4,"fiber":3.8},
-        {"id":"in_sattu_paratha","name":"Sattu Paratha (High Fiber)","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium (~100g)","calories":260,"protein":10.5,"carbs":34,"fat":9,"fiber":6.2},
-        {"id":"in_besan_chilla","name":"Besan Chilla","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium (~60g besan)","calories":175,"protein":8.5,"carbs":22,"fat":5.8,"fiber":4.2},
-        {"id":"in_besan_paneer_chilla","name":"Stuffed Paneer Besan Chilla","cat":"Breakfast & Tiffin","type":"veg","serving":"1 large chilla","calories":275,"protein":16.5,"carbs":23,"fat":13,"fiber":4.4},
-        {"id":"in_moong_chilla","name":"Moong Dal Chilla","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium","calories":160,"protein":9,"carbs":20,"fat":4.8,"fiber":3.8},
-        {"id":"in_oats_chilla","name":"Oats & Veg Chilla","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium","calories":165,"protein":6.8,"carbs":25,"fat":4.2,"fiber":4.5},
-        {"id":"in_suji_chilla","name":"Suji / Rava Chilla","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium","calories":170,"protein":4.8,"carbs":26.5,"fat":5,"fiber":2.2},
-        {"id":"in_poha","name":"Veg Poha (Kanda/Batata)","cat":"Breakfast & Tiffin","type":"veg","serving":"1 plate (200g)","calories":240,"protein":4.5,"carbs":39,"fat":7,"fiber":3.2},
-        {"id":"in_upma","name":"Suji / Veg Upma","cat":"Breakfast & Tiffin","type":"veg","serving":"1 bowl (200g)","calories":230,"protein":5.2,"carbs":36,"fat":7.2,"fiber":3},
-        {"id":"in_vermicelli_upma","name":"Sevaiyan / Vermicelli Upma","cat":"Breakfast & Tiffin","type":"veg","serving":"1 bowl (200g)","calories":235,"protein":5.8,"carbs":38,"fat":6.8,"fiber":2.8},
-        {"id":"in_dalia","name":"Namkeen Dalia (Cracked Wheat)","cat":"Breakfast & Tiffin","type":"veg","serving":"1 bowl (250g)","calories":215,"protein":6.8,"carbs":36,"fat":4.8,"fiber":5.8},
-        {"id":"in_sweet_dalia","name":"Sweet Milk Dalia","cat":"Breakfast & Tiffin","type":"veg","serving":"1 bowl (250g)","calories":260,"protein":8.5,"carbs":42,"fat":6.2,"fiber":4.8},
-        {"id":"in_oats_plain","name":"Plain Rolled Oats (Dry)","cat":"Breakfast & Tiffin","type":"veg","serving":"50g dry","calories":190,"protein":6.5,"carbs":33.5,"fat":3.5,"fiber":5,"isRaw":true},
-        {"id":"in_oats_masala","name":"Masala Oats (Dry)","cat":"Breakfast & Tiffin","type":"veg","serving":"50g dry","calories":185,"protein":6.5,"carbs":31,"fat":3.8,"fiber":4.8,"isRaw":true},
-        {"id":"in_idli_sambar","name":"Idli + Sambar","cat":"Breakfast & Tiffin","type":"veg","serving":"2 idli + 1 katori sambar","calories":215,"protein":6.5,"carbs":41,"fat":2.4,"fiber":3.6},
-        {"id":"in_rava_idli","name":"Rava Idli","cat":"Breakfast & Tiffin","type":"veg","serving":"2 medium pieces","calories":190,"protein":5,"carbs":31,"fat":5,"fiber":2.2},
-        {"id":"in_plain_dosa","name":"Plain Dosa (Healthify ref)","cat":"Breakfast & Tiffin","type":"veg","serving":"1 small (60g)","calories":110,"protein":2.7,"carbs":17,"fat":3.5,"fiber":0.9},
-        {"id":"in_masala_dosa","name":"Masala Dosa (Healthify ref)","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium (~180g)","calories":287,"protein":5.8,"carbs":42,"fat":10.6,"fiber":3.2},
-        {"id":"in_uttapam","name":"Onion Tomato Uttapam","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium (~140g)","calories":215,"protein":5.5,"carbs":34,"fat":6.2,"fiber":2.8},
-        {"id":"in_pesarattu","name":"Pesarattu (Green Moong Dosa)","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium (~100g)","calories":165,"protein":8.2,"carbs":23,"fat":4.5,"fiber":4.4},
-        {"id":"in_bread_omelette","name":"Bread Omelette (2 Eggs + 2 Bread)","cat":"Breakfast & Tiffin","type":"egg","serving":"1 serving","calories":345,"protein":18.2,"carbs":30,"fat":16.5,"fiber":3.2},
-        {"id":"in_pb_toast","name":"Brown Bread + Peanut Butter","cat":"Breakfast & Tiffin","type":"veg","serving":"2 slices + 1 tbsp PB","calories":255,"protein":9.5,"carbs":29,"fat":11.2,"fiber":4.6},
-        {"id":"in_curd_raita","name":"Cucumber / Kheera Raita","cat":"Raita & Salad","type":"veg","serving":"1 katori (150g)","calories":80,"protein":4.5,"carbs":6.8,"fat":3.8,"fiber":0.6},
-        {"id":"in_boondi_raita","name":"Boondi Raita","cat":"Raita & Salad","type":"veg","serving":"1 katori (150g)","calories":135,"protein":5.2,"carbs":12.5,"fat":7,"fiber":0.8},
-        {"id":"in_mix_raita","name":"Mix Veg Raita","cat":"Raita & Salad","type":"veg","serving":"1 katori (150g)","calories":88,"protein":4.6,"carbs":8.2,"fat":3.8,"fiber":1.2},
-        {"id":"in_lauki_raita","name":"Lauki / Bottle Gourd Raita","cat":"Raita & Salad","type":"veg","serving":"1 katori (150g)","calories":75,"protein":4.4,"carbs":7,"fat":3.4,"fiber":1},
-        {"id":"in_kachumber","name":"Kachumber Salad","cat":"Raita & Salad","type":"veg","serving":"1 bowl (150g)","calories":40,"protein":1.5,"carbs":8,"fat":0.3,"fiber":2.5},
-        {"id":"in_green_salad","name":"Indian Green Salad (Mixed)","cat":"Raita & Salad","type":"veg","serving":"1 plate (150g)","calories":38,"protein":1.4,"carbs":7.8,"fat":0.2,"fiber":2.8},
-        {"id":"in_cucumber","name":"Cucumber / Kheera Sliced","cat":"Raw Vegetables","type":"veg","serving":"1 medium (~150g)","calories":24,"protein":1,"carbs":5.4,"fat":0.2,"fiber":1,"isRaw":true},
-        {"id":"in_chickpea_salad","name":"Chickpea Veg Salad","cat":"Raita & Salad","type":"veg","serving":"1 bowl (180g)","calories":195,"protein":8.8,"carbs":29,"fat":4.8,"fiber":7.4},
-        {"id":"in_mint_chutney","name":"Green Mint / Coriander Chutney","cat":"Raita & Salad","type":"veg","serving":"2 tbsp (30g)","calories":18,"protein":0.8,"carbs":3.2,"fat":0.3,"fiber":1.2},
-        {"id":"in_coconut_chutney","name":"Coconut Chutney","cat":"Raita & Salad","type":"veg","serving":"2 tbsp (30g)","calories":68,"protein":1.2,"carbs":3.8,"fat":5.6,"fiber":1.5},
-        {"id":"in_tomato_chutney","name":"Tomato Onion Chutney","cat":"Raita & Salad","type":"veg","serving":"2 tbsp (30g)","calories":30,"protein":0.6,"carbs":4.2,"fat":1.2,"fiber":0.8},
-        {"id":"in_tamarind_chutney","name":"Sweet Tamarind (Imli) Chutney","cat":"Raita & Salad","type":"veg","serving":"2 tbsp (30g)","calories":58,"protein":0.3,"carbs":14.2,"fat":0.1,"fiber":0.8},
-        {"id":"in_pickle","name":"Mixed / Mango Achar (Pickle)","cat":"Raita & Salad","type":"veg","serving":"1 tbsp (15g)","calories":42,"protein":0.4,"carbs":2.2,"fat":3.5,"fiber":0.6},
-        {"id":"in_papad","name":"Roasted Papad","cat":"Raita & Salad","type":"veg","serving":"1 medium piece","calories":42,"protein":2.4,"carbs":7,"fat":0.4,"fiber":1.2},
-        {"id":"in_milk_toned","name":"Toned Milk","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":150,"protein":7.5,"carbs":12,"fat":7.5,"fiber":0},
-        {"id":"in_milk_lowfat","name":"Double Toned / Low-Fat Milk","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":115,"protein":7.5,"carbs":12,"fat":3.8,"fiber":0},
-        {"id":"in_milk_skim","name":"Skimmed Milk","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":88,"protein":8.5,"carbs":12.5,"fat":0.3,"fiber":0},
-        {"id":"in_milk_full","name":"Full Cream Milk","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":215,"protein":8,"carbs":12,"fat":15,"fiber":0},
-        {"id":"in_curd","name":"Plain Curd / Dahi (Toned)","cat":"Dairy & Drinks","type":"veg","serving":"1 katori (150g)","calories":95,"protein":5.2,"carbs":7,"fat":4.8,"fiber":0},
-        {"id":"in_curd_lowfat","name":"Low-Fat Curd / Dahi","cat":"Dairy & Drinks","type":"veg","serving":"1 katori (150g)","calories":68,"protein":5.5,"carbs":7.2,"fat":1.8,"fiber":0},
-        {"id":"in_curd_full","name":"Full-Cream / Buffalo Dahi","cat":"Dairy & Drinks","type":"veg","serving":"1 katori (150g)","calories":135,"protein":5.5,"carbs":6.8,"fat":9.5,"fiber":0},
-        {"id":"in_greek_yogurt","name":"Greek Yogurt / Hung Curd","cat":"Dairy & Drinks","type":"veg","serving":"150g plain","calories":115,"protein":14.5,"carbs":5.5,"fat":3.5,"fiber":0},
-        {"id":"in_chaas","name":"Masala Chaas / Buttermilk","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":55,"protein":2.5,"carbs":5,"fat":2.6,"fiber":0.3},
-        {"id":"in_salted_lassi","name":"Salted Lassi","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":95,"protein":4.8,"carbs":6.8,"fat":5.2,"fiber":0},
-        {"id":"in_lassi","name":"Sweet Lassi","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":220,"protein":6,"carbs":34,"fat":6.5,"fiber":0},
-        {"id":"in_mango_lassi","name":"Mango Lassi","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":245,"protein":5.8,"carbs":41,"fat":6.2,"fiber":1},
-        {"id":"in_chai","name":"Milk Chai (1 tsp sugar)","cat":"Dairy & Drinks","type":"veg","serving":"1 cup (150ml)","calories":75,"protein":2.2,"carbs":10.5,"fat":2.5,"fiber":0},
-        {"id":"in_chai_no_sugar","name":"Milk Chai (No Sugar)","cat":"Dairy & Drinks","type":"veg","serving":"1 cup (150ml)","calories":52,"protein":2.2,"carbs":5.2,"fat":2.5,"fiber":0},
-        {"id":"in_green_tea","name":"Green Tea (Unsweetened)","cat":"Dairy & Drinks","type":"veg","serving":"1 cup","calories":2,"protein":0,"carbs":0.4,"fat":0,"fiber":0},
-        {"id":"in_black_coffee","name":"Black Coffee (Unsweetened)","cat":"Dairy & Drinks","type":"veg","serving":"1 cup","calories":5,"protein":0.3,"carbs":0,"fat":0,"fiber":0},
-        {"id":"in_milk_coffee","name":"Milk Coffee (1 tsp sugar)","cat":"Dairy & Drinks","type":"veg","serving":"1 cup (200ml)","calories":98,"protein":3.8,"carbs":12,"fat":3.8,"fiber":0},
-        {"id":"in_cold_coffee","name":"Cold Coffee (Cafe-style)","cat":"Dairy & Drinks","type":"veg","serving":"1 tall glass (300ml)","calories":215,"protein":6.5,"carbs":31,"fat":7.2,"fiber":0},
-        {"id":"in_sattu","name":"Chana Sattu Drink (Namkeen)","cat":"Dairy & Drinks","type":"veg","serving":"30g sattu + water","calories":120,"protein":7.2,"carbs":18,"fat":1.8,"fiber":4.2},
-        {"id":"in_nimbu_pani","name":"Nimbu Pani (1 tsp sugar)","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":38,"protein":0.2,"carbs":9.2,"fat":0,"fiber":0.2},
-        {"id":"in_coconut_water","name":"Fresh Coconut Water","cat":"Dairy & Drinks","type":"veg","serving":"1 tender (~250ml)","calories":48,"protein":1.8,"carbs":9.2,"fat":0.5,"fiber":2},
-        {"id":"in_sugarcane_juice","name":"Sugarcane Juice (Ganne ka Ras)","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":185,"protein":0.2,"carbs":46,"fat":0,"fiber":0},
-        {"id":"in_banana","name":"Banana / Kela","cat":"Fruits","type":"veg","serving":"1 medium (~100g)","calories":95,"protein":1.1,"carbs":23,"fat":0.3,"fiber":2.6},
-        {"id":"in_apple","name":"Apple / Seb","cat":"Fruits","type":"veg","serving":"1 medium (~150g)","calories":80,"protein":0.4,"carbs":21,"fat":0.2,"fiber":3.6},
-        {"id":"in_papaya","name":"Papaya / Papita","cat":"Fruits","type":"veg","serving":"1 bowl (150g)","calories":65,"protein":0.8,"carbs":16,"fat":0.3,"fiber":2.6},
-        {"id":"in_guava","name":"Guava / Amrood","cat":"Fruits","type":"veg","serving":"1 medium (~100g)","calories":68,"protein":2.5,"carbs":14,"fat":0.9,"fiber":5.4},
-        {"id":"in_orange","name":"Orange / Santra","cat":"Fruits","type":"veg","serving":"1 medium (~130g)","calories":62,"protein":1.2,"carbs":15.4,"fat":0.2,"fiber":3.1},
-        {"id":"in_mosambi","name":"Sweet Lime / Mosambi","cat":"Fruits","type":"veg","serving":"1 medium (~130g)","calories":58,"protein":1,"carbs":14,"fat":0.3,"fiber":2.5},
-        {"id":"in_watermelon","name":"Watermelon / Tarbooj","cat":"Fruits","type":"veg","serving":"1 bowl (200g)","calories":60,"protein":1.2,"carbs":15,"fat":0.3,"fiber":0.8},
-        {"id":"in_muskmelon","name":"Muskmelon / Kharbuja","cat":"Fruits","type":"veg","serving":"1 bowl (200g)","calories":68,"protein":1.6,"carbs":16.4,"fat":0.4,"fiber":1.8},
-        {"id":"in_mango","name":"Mango / Aam","cat":"Fruits","type":"veg","serving":"1 medium (~150g pulp)","calories":98,"protein":1.2,"carbs":24.5,"fat":0.6,"fiber":2.6},
-        {"id":"in_pomegranate","name":"Pomegranate / Anar","cat":"Fruits","type":"veg","serving":"1 katori seeds (100g)","calories":83,"protein":1.7,"carbs":18.7,"fat":1.2,"fiber":4},
-        {"id":"in_grapes","name":"Grapes / Angoor","cat":"Fruits","type":"veg","serving":"1 bowl (100g)","calories":69,"protein":0.7,"carbs":18.1,"fat":0.2,"fiber":0.9},
-        {"id":"in_pear","name":"Pear / Nashpati","cat":"Fruits","type":"veg","serving":"1 medium (~150g)","calories":86,"protein":0.5,"carbs":22.8,"fat":0.2,"fiber":4.6},
-        {"id":"in_kiwi","name":"Kiwi","cat":"Fruits","type":"veg","serving":"1 medium (~75g)","calories":46,"protein":0.9,"carbs":11,"fat":0.4,"fiber":2.3},
-        {"id":"in_chikoo","name":"Chikoo / Sapota","cat":"Fruits","type":"veg","serving":"1 medium (~100g)","calories":83,"protein":0.4,"carbs":20,"fat":1.1,"fiber":5.3},
-        {"id":"in_pineapple","name":"Pineapple / Ananas","cat":"Fruits","type":"veg","serving":"1 bowl (150g)","calories":75,"protein":0.8,"carbs":19.6,"fat":0.2,"fiber":2.1},
-        {"id":"in_jamun","name":"Jamun (Black Plum)","cat":"Fruits","type":"veg","serving":"1 bowl (100g)","calories":60,"protein":0.7,"carbs":14,"fat":0.2,"fiber":1.6},
-        {"id":"in_dates","name":"Dates / Khajoor","cat":"Dry Fruits & Seeds","type":"veg","serving":"2 medium (~16g)","calories":46,"protein":0.4,"carbs":12,"fat":0,"fiber":1.3},
-        {"id":"in_raisins","name":"Raisins / Kishmish","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 tbsp (~15g)","calories":45,"protein":0.5,"carbs":11.8,"fat":0.1,"fiber":0.6},
-        {"id":"in_roasted_chana","name":"Roasted Chana (Bhuna Chana)","cat":"Snacks & Street","type":"veg","serving":"30g handful","calories":110,"protein":6.2,"carbs":17.5,"fat":1.8,"fiber":4.6},
-        {"id":"in_makhana","name":"Roasted Makhana (1 tsp ghee)","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 bowl (25g)","calories":125,"protein":2.5,"carbs":19,"fat":4.6,"fiber":2.2},
-        {"id":"in_bhutta","name":"Roasted Corn / Bhutta","cat":"Snacks & Street","type":"veg","serving":"1 medium cob","calories":95,"protein":3.2,"carbs":19.5,"fat":1.2,"fiber":2.8},
-        {"id":"in_dhokla","name":"Khaman Dhokla (Steamed)","cat":"Snacks & Street","type":"veg","serving":"3 pieces (~100g)","calories":160,"protein":6,"carbs":24,"fat":4.2,"fiber":2.8},
-        {"id":"in_khandvi","name":"Khandvi","cat":"Snacks & Street","type":"veg","serving":"1 plate (~100g)","calories":145,"protein":5.8,"carbs":18,"fat":5.2,"fiber":2},
-        {"id":"in_bhel_puri","name":"Bhel Puri","cat":"Snacks & Street","type":"veg","serving":"1 plate (~120g)","calories":235,"protein":5.2,"carbs":39,"fat":6.8,"fiber":3.4},
-        {"id":"in_pani_puri","name":"Pani Puri / Golgappe","cat":"Snacks & Street","type":"veg","serving":"6 pieces","calories":220,"protein":4,"carbs":34,"fat":7.2,"fiber":2.4},
-        {"id":"in_sev_puri","name":"Sev Puri","cat":"Snacks & Street","type":"veg","serving":"1 plate (6 pcs)","calories":295,"protein":6,"carbs":38,"fat":13,"fiber":3.5},
-        {"id":"in_samosa","name":"Punjabi Samosa","cat":"Snacks & Street","type":"veg","serving":"1 medium piece","calories":270,"protein":4.5,"carbs":32,"fat":14,"fiber":2.6},
-        {"id":"in_bread_pakora","name":"Bread Pakora","cat":"Snacks & Street","type":"veg","serving":"1 piece (~110g)","calories":285,"protein":6.2,"carbs":30,"fat":15.5,"fiber":2.4},
-        {"id":"in_pyaz_pakora","name":"Onion / Pyaz Pakora","cat":"Snacks & Street","type":"veg","serving":"5 pieces (~100g)","calories":275,"protein":5.5,"carbs":25,"fat":17,"fiber":3.2},
-        {"id":"in_paneer_pakora","name":"Paneer Pakora","cat":"Snacks & Street","type":"veg","serving":"4 pieces (~120g)","calories":325,"protein":13.5,"carbs":16,"fat":23,"fiber":1.5},
-        {"id":"in_aloo_tikki","name":"Aloo Tikki (Street)","cat":"Snacks & Street","type":"veg","serving":"2 pieces (~120g)","calories":255,"protein":3.8,"carbs":34,"fat":11.5,"fiber":3.4},
-        {"id":"in_pav_bhaji","name":"Pav Bhaji (Healthify ref)","cat":"Snacks & Street","type":"veg","serving":"1 plate (2 pav + 240g)","calories":382,"protein":8.3,"carbs":61.3,"fat":11.7,"fiber":5.2},
-        {"id":"in_pav_bhaji_butter","name":"Pav Bhaji (Extra Butter Street)","cat":"Snacks & Street","type":"veg","serving":"1 plate","calories":480,"protein":8.5,"carbs":62,"fat":22,"fiber":5.2},
-        {"id":"in_vada_pav","name":"Vada Pav","cat":"Snacks & Street","type":"veg","serving":"1 piece","calories":295,"protein":6,"carbs":41,"fat":11.8,"fiber":3},
-        {"id":"in_chole_bhature","name":"Chole Bhature (Healthify ref)","cat":"Snacks & Street","type":"veg","serving":"1 plate (2 bhatura+chole)","calories":760,"protein":17.8,"carbs":92.8,"fat":35.6,"fiber":11},
-        {"id":"in_veg_momos","name":"Steamed Veg Momos","cat":"Snacks & Street","type":"veg","serving":"6 pieces","calories":225,"protein":6.5,"carbs":39,"fat":4.8,"fiber":3.2},
-        {"id":"in_chicken_momos","name":"Steamed Chicken Momos","cat":"Snacks & Street","type":"nonveg","serving":"6 pieces","calories":270,"protein":16.5,"carbs":33,"fat":7.8,"fiber":1.8},
-        {"id":"in_veg_sandwich","name":"Veg Chutney Sandwich (Grilled)","cat":"Snacks & Street","type":"veg","serving":"1 sandwich (2 slices)","calories":240,"protein":6.2,"carbs":34,"fat":8.8,"fiber":3.8},
-        {"id":"in_paneer_roll","name":"Paneer Kathi Roll","cat":"Snacks & Street","type":"veg","serving":"1 roll (~180g)","calories":385,"protein":16.5,"carbs":42,"fat":16.5,"fiber":3.2},
-        {"id":"in_egg_roll","name":"Double Egg Kathi Roll","cat":"Snacks & Street","type":"egg","serving":"1 roll (~190g)","calories":375,"protein":15.8,"carbs":40,"fat":16.8,"fiber":2.2},
-        {"id":"in_maggi","name":"Masala Instant Noodles (1 Pack)","cat":"Snacks & Street","type":"veg","serving":"1 packet (~70g dry)","calories":310,"protein":6.8,"carbs":44,"fat":11.8,"fiber":2.5},
-        {"id":"in_popcorn","name":"Air-Popped Popcorn","cat":"Snacks & Street","type":"veg","serving":"1 large bowl (30g)","calories":115,"protein":3.6,"carbs":22,"fat":1.2,"fiber":4.2},
-        {"id":"in_almonds","name":"Almonds / Badam","cat":"Dry Fruits & Seeds","type":"veg","serving":"10 pcs (~12g)","calories":70,"protein":2.5,"carbs":2.5,"fat":6,"fiber":1.5},
-        {"id":"in_walnuts","name":"Walnuts / Akhrot","cat":"Dry Fruits & Seeds","type":"veg","serving":"4 halves (~14g)","calories":92,"protein":2.1,"carbs":1.9,"fat":9.1,"fiber":0.9},
-        {"id":"in_cashews","name":"Cashews / Kaju","cat":"Dry Fruits & Seeds","type":"veg","serving":"10 pcs (~15g)","calories":85,"protein":2.7,"carbs":4.5,"fat":6.6,"fiber":0.5},
-        {"id":"in_peanuts","name":"Roasted Peanuts","cat":"Dry Fruits & Seeds","type":"veg","serving":"30g handful","calories":170,"protein":7.8,"carbs":5.5,"fat":14.5,"fiber":2.6},
-        {"id":"in_chia_flax","name":"Chia / Flax Seeds","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 tbsp (~12g)","calories":60,"protein":2.2,"carbs":5,"fat":3.8,"fiber":4},
-        {"id":"in_pumpkin_seeds","name":"Pumpkin Seeds","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 tbsp (~15g)","calories":85,"protein":4.5,"carbs":1.8,"fat":7,"fiber":1},
-        {"id":"in_gulab_jamun","name":"Gulab Jamun (Healthify ref)","cat":"Sweets & Extras","type":"veg","serving":"1 medium piece","calories":150,"protein":2.2,"carbs":22,"fat":6,"fiber":0.2},
-        {"id":"in_rasgulla","name":"Rasgulla","cat":"Sweets & Extras","type":"veg","serving":"1 medium piece","calories":120,"protein":2.8,"carbs":24.5,"fat":1.4,"fiber":0},
-        {"id":"in_jalebi","name":"Jalebi","cat":"Sweets & Extras","type":"veg","serving":"2 medium spirals (~50g)","calories":185,"protein":1.5,"carbs":34,"fat":5.2,"fiber":0.4},
-        {"id":"in_besan_ladoo","name":"Besan Ladoo","cat":"Sweets & Extras","type":"veg","serving":"1 medium (~40g)","calories":195,"protein":4.2,"carbs":22,"fat":10.2,"fiber":1.5},
-        {"id":"in_motichoor_ladoo","name":"Motichoor / Boondi Ladoo","cat":"Sweets & Extras","type":"veg","serving":"1 medium (~40g)","calories":165,"protein":2.5,"carbs":25,"fat":6.2,"fiber":0.8},
-        {"id":"in_kaju_katli","name":"Kaju Katli","cat":"Sweets & Extras","type":"veg","serving":"1 piece (~20g)","calories":95,"protein":2.2,"carbs":10.5,"fat":5,"fiber":0.3},
-        {"id":"in_sooji_halwa","name":"Sooji Halwa","cat":"Sweets & Extras","type":"veg","serving":"1 katori (~100g)","calories":255,"protein":3.2,"carbs":34,"fat":11.8,"fiber":1},
-        {"id":"in_gajar_halwa","name":"Gajar ka Halwa","cat":"Sweets & Extras","type":"veg","serving":"1 katori (~120g)","calories":240,"protein":4,"carbs":31,"fat":11.2,"fiber":2.4},
-        {"id":"in_kheer","name":"Rice Kheer","cat":"Sweets & Extras","type":"veg","serving":"1 katori (~150g)","calories":195,"protein":5,"carbs":29,"fat":6.5,"fiber":0.4},
-        {"id":"in_dark_choc","name":"Dark Chocolate (70%+)","cat":"Sweets & Extras","type":"veg","serving":"2 squares (~20g)","calories":118,"protein":1.6,"carbs":9.2,"fat":8.4,"fiber":2.2},
-        {"id":"in_pb","name":"Peanut Butter (Unsweetened)","cat":"Sweets & Extras","type":"veg","serving":"1 tbsp (~16g)","calories":95,"protein":4,"carbs":3.2,"fat":8,"fiber":1.2},
-        {"id":"in_ghee","name":"Desi Ghee","cat":"Sweets & Extras","type":"veg","serving":"1 tsp (5g)","calories":45,"protein":0,"carbs":0,"fat":5,"fiber":0},
-        {"id":"in_oil","name":"Mustard / Cooking Oil","cat":"Sweets & Extras","type":"veg","serving":"1 tsp (5ml)","calories":45,"protein":0,"carbs":0,"fat":5,"fiber":0},
-        {"id":"in_butter","name":"Butter (Amul / Salted)","cat":"Sweets & Extras","type":"veg","serving":"1 tsp (5g)","calories":36,"protein":0,"carbs":0,"fat":4.1,"fiber":0},
-        {"id":"in_honey","name":"Honey / Shahad","cat":"Sweets & Extras","type":"veg","serving":"1 tsp (7g)","calories":21,"protein":0,"carbs":5.7,"fat":0,"fiber":0},
-        {"id":"in_jaggery","name":"Jaggery / Gud","cat":"Sweets & Extras","type":"veg","serving":"1 tbsp (~15g)","calories":57,"protein":0.1,"carbs":14.5,"fat":0,"fiber":0},
-        {"id":"in_sugar","name":"White Sugar","cat":"Sweets & Extras","type":"veg","serving":"1 tsp (5g)","calories":20,"protein":0,"carbs":5,"fat":0,"fiber":0},
-        {"id":"in_isabgol","name":"Isabgol / Psyllium Husk","cat":"Sweets & Extras","type":"veg","serving":"1 tbsp (7g)","calories":20,"protein":0.2,"carbs":5,"fat":0,"fiber":5},
-        {"id":"in_raw_tomato","name":"Tomato (Raw / Tamatar)","cat":"Raw Vegetables","type":"veg","serving":"1 medium (~100g)","calories":18,"protein":0.9,"carbs":3.9,"fat":0.2,"fiber":1.2,"isRaw":true},
-        {"id":"in_raw_onion","name":"Onion (Raw / Pyaz)","cat":"Raw Vegetables","type":"veg","serving":"1 medium (~80g)","calories":32,"protein":0.9,"carbs":7.5,"fat":0.1,"fiber":1.4,"isRaw":true},
-        {"id":"in_raw_carrot","name":"Carrot (Raw / Gajar)","cat":"Raw Vegetables","type":"veg","serving":"1 medium (~80g)","calories":33,"protein":0.7,"carbs":7.7,"fat":0.2,"fiber":2.2,"isRaw":true},
-        {"id":"in_raw_radish","name":"Radish (Raw / Mooli)","cat":"Raw Vegetables","type":"veg","serving":"1 medium (~100g)","calories":16,"protein":0.7,"carbs":3.4,"fat":0.1,"fiber":1.6,"isRaw":true},
-        {"id":"in_raw_beetroot","name":"Beetroot (Raw / Chukandar)","cat":"Raw Vegetables","type":"veg","serving":"1 small (~100g)","calories":43,"protein":1.6,"carbs":9.6,"fat":0.2,"fiber":2.8,"isRaw":true},
-        {"id":"in_raw_spinach","name":"Spinach (Raw / Palak)","cat":"Raw Vegetables","type":"veg","serving":"100g fresh leaves","calories":23,"protein":2.9,"carbs":3.6,"fat":0.4,"fiber":2.2,"isRaw":true},
-        {"id":"in_raw_cabbage","name":"Cabbage (Raw / Patta Gobhi)","cat":"Raw Vegetables","type":"veg","serving":"1 cup shredded (90g)","calories":22,"protein":1.1,"carbs":5.2,"fat":0.1,"fiber":2.2,"isRaw":true},
-        {"id":"in_raw_cauliflower","name":"Cauliflower (Raw / Phool Gobhi)","cat":"Raw Vegetables","type":"veg","serving":"100g florets","calories":25,"protein":1.9,"carbs":5,"fat":0.3,"fiber":2,"isRaw":true},
-        {"id":"in_raw_broccoli","name":"Broccoli (Raw / Steamed)","cat":"Raw Vegetables","type":"veg","serving":"100g florets","calories":34,"protein":2.8,"carbs":6.6,"fat":0.4,"fiber":2.6,"isRaw":true},
-        {"id":"in_raw_capsicum_green","name":"Green Capsicum (Shimla Mirch)","cat":"Raw Vegetables","type":"veg","serving":"1 medium (~100g)","calories":20,"protein":0.9,"carbs":4.6,"fat":0.2,"fiber":1.7,"isRaw":true},
-        {"id":"in_raw_capsicum_red","name":"Red / Yellow Bell Pepper","cat":"Raw Vegetables","type":"veg","serving":"1 medium (~100g)","calories":31,"protein":1,"carbs":6,"fat":0.3,"fiber":2.1,"isRaw":true},
-        {"id":"in_raw_lettuce","name":"Lettuce / Salad Leaves","cat":"Raw Vegetables","type":"veg","serving":"1 bowl (~80g)","calories":12,"protein":1.1,"carbs":2.3,"fat":0.2,"fiber":1,"isRaw":true},
-        {"id":"in_raw_peas","name":"Green Peas (Raw / Hari Matar)","cat":"Raw Vegetables","type":"veg","serving":"100g shelled","calories":81,"protein":5.4,"carbs":14.5,"fat":0.4,"fiber":5.1,"isRaw":true},
-        {"id":"in_raw_beans","name":"French Beans (Raw / Steamed)","cat":"Raw Vegetables","type":"veg","serving":"100g","calories":31,"protein":1.8,"carbs":7,"fat":0.1,"fiber":2.7,"isRaw":true},
-        {"id":"in_raw_zucchini","name":"Zucchini (Raw)","cat":"Raw Vegetables","type":"veg","serving":"100g sliced","calories":17,"protein":1.2,"carbs":3.1,"fat":0.3,"fiber":1,"isRaw":true},
-        {"id":"in_raw_celery","name":"Celery Stalks (Raw)","cat":"Raw Vegetables","type":"veg","serving":"100g","calories":14,"protein":0.7,"carbs":3,"fat":0.2,"fiber":1.6,"isRaw":true},
-        {"id":"in_raw_sweet_corn","name":"Sweet Corn Kernels (Boiled)","cat":"Raw Vegetables","type":"veg","serving":"100g","calories":96,"protein":3.4,"carbs":21,"fat":1.5,"fiber":2.4},
-        {"id":"in_raw_sweet_potato","name":"Sweet Potato (Boiled / Shakarkandi)","cat":"Raw Vegetables","type":"veg","serving":"100g","calories":90,"protein":2,"carbs":20.7,"fat":0.2,"fiber":3.3},
-        {"id":"in_raw_mushroom","name":"Button Mushroom (Raw)","cat":"Raw Vegetables","type":"veg","serving":"100g","calories":22,"protein":3.1,"carbs":3.3,"fat":0.3,"fiber":1,"isRaw":true},
-        {"id":"in_raw_lemon","name":"Lemon / Nimbu Juice","cat":"Raw Vegetables","type":"veg","serving":"1 medium lemon (~30ml)","calories":8,"protein":0.1,"carbs":2.5,"fat":0,"fiber":0.1,"isRaw":true},
-        {"id":"in_raw_coriander","name":"Coriander / Dhaniya Leaves","cat":"Raw Vegetables","type":"veg","serving":"20g bunch","calories":5,"protein":0.4,"carbs":0.7,"fat":0.1,"fiber":0.6,"isRaw":true},
-        {"id":"in_raw_turnip","name":"Turnip (Raw / Shalgam)","cat":"Raw Vegetables","type":"veg","serving":"100g","calories":28,"protein":0.9,"carbs":6.4,"fat":0.1,"fiber":1.8,"isRaw":true},
-        {"id":"in_fruit_kinnow","name":"Kinnow / Mandarin","cat":"Fruits","type":"veg","serving":"1 medium (~120g)","calories":58,"protein":1,"carbs":14,"fat":0.3,"fiber":2.4},
-        {"id":"in_fruit_green_apple","name":"Green Apple","cat":"Fruits","type":"veg","serving":"1 medium (~150g)","calories":78,"protein":0.5,"carbs":20,"fat":0.2,"fiber":4.2},
-        {"id":"in_fruit_banana_small","name":"Banana (Small / Elaichi)","cat":"Fruits","type":"veg","serving":"1 small (~65g)","calories":62,"protein":0.7,"carbs":15,"fat":0.2,"fiber":1.7},
-        {"id":"in_fruit_strawberry","name":"Strawberries","cat":"Fruits","type":"veg","serving":"1 bowl (150g)","calories":48,"protein":1,"carbs":11.5,"fat":0.4,"fiber":3},
-        {"id":"in_fruit_blueberry","name":"Blueberries","cat":"Fruits","type":"veg","serving":"100g","calories":57,"protein":0.7,"carbs":14.5,"fat":0.3,"fiber":2.4},
-        {"id":"in_fruit_litchi","name":"Litchi / Lychee","cat":"Fruits","type":"veg","serving":"10 pieces (~100g)","calories":66,"protein":0.8,"carbs":16.5,"fat":0.4,"fiber":1.3},
-        {"id":"in_fruit_sitaphal","name":"Custard Apple (Sitaphal)","cat":"Fruits","type":"veg","serving":"1 small pulp (~100g)","calories":94,"protein":1.7,"carbs":23.6,"fat":0.6,"fiber":4.4},
-        {"id":"in_fruit_plum","name":"Plum (Aloo Bukhara)","cat":"Fruits","type":"veg","serving":"2 medium (~130g)","calories":60,"protein":0.9,"carbs":14.8,"fat":0.4,"fiber":1.8},
-        {"id":"in_fruit_peach","name":"Peach (Aaru)","cat":"Fruits","type":"veg","serving":"1 medium (~150g)","calories":59,"protein":1.4,"carbs":14.3,"fat":0.4,"fiber":2.3},
-        {"id":"in_fruit_dragonfruit","name":"Dragon Fruit (Pitaya)","cat":"Fruits","type":"veg","serving":"1 bowl (150g)","calories":90,"protein":1.8,"carbs":19.5,"fat":0.4,"fiber":4.5},
-        {"id":"in_fruit_avocado","name":"Avocado (Butter Fruit)","cat":"Fruits","type":"veg","serving":"½ medium (~75g)","calories":120,"protein":1.5,"carbs":6.4,"fat":11,"fiber":5},
-        {"id":"in_fruit_fresh_coconut","name":"Fresh Coconut Flesh (Nariyal)","cat":"Fruits","type":"veg","serving":"30g piece","calories":106,"protein":1,"carbs":4.6,"fat":10,"fiber":2.7},
-        {"id":"in_fruit_amla","name":"Amla (Indian Gooseberry)","cat":"Fruits","type":"veg","serving":"2 medium (~50g)","calories":22,"protein":0.4,"carbs":5.1,"fat":0.2,"fiber":2.2},
-        {"id":"in_fruit_ber","name":"Ber (Indian Jujube)","cat":"Fruits","type":"veg","serving":"100g","calories":74,"protein":1.2,"carbs":17,"fat":0.2,"fiber":2},
-        {"id":"in_fruit_fresh_fig","name":"Fresh Fig (Anjeer)","cat":"Fruits","type":"veg","serving":"2 medium (~100g)","calories":74,"protein":0.8,"carbs":19.2,"fat":0.3,"fiber":2.9},
-        {"id":"in_fruit_sweet_corn_raw","name":"Raw Mango (Kairi)","cat":"Fruits","type":"veg","serving":"100g sliced","calories":60,"protein":0.8,"carbs":15,"fat":0.4,"fiber":1.6},
-        {"id":"in_df_almonds_soaked","name":"Soaked Almonds (Bheege Badam)","cat":"Dry Fruits & Seeds","type":"veg","serving":"10 pcs (~12g peeled)","calories":69,"protein":2.5,"carbs":2.4,"fat":5.9,"fiber":1.3},
-        {"id":"in_df_almonds_30g","name":"Almonds / Badam (30g)","cat":"Dry Fruits & Seeds","type":"veg","serving":"30g (~24 pcs)","calories":174,"protein":6.3,"carbs":6.5,"fat":15,"fiber":3.8,"isRaw":true},
-        {"id":"in_df_pistachio","name":"Pistachios / Pista (Unsalted)","cat":"Dry Fruits & Seeds","type":"veg","serving":"20g (~30 pcs)","calories":112,"protein":4,"carbs":5.5,"fat":9,"fiber":2.1},
-        {"id":"in_df_munakka","name":"Black Raisins / Munakka","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 tbsp (~15g)","calories":45,"protein":0.5,"carbs":11.7,"fat":0.1,"fiber":0.7},
-        {"id":"in_df_anjeer","name":"Dried Figs / Anjeer","cat":"Dry Fruits & Seeds","type":"veg","serving":"2 pieces (~30g)","calories":75,"protein":1,"carbs":19.2,"fat":0.3,"fiber":2.9},
-        {"id":"in_df_apricot","name":"Dried Apricots / Khubani","cat":"Dry Fruits & Seeds","type":"veg","serving":"3 pieces (~25g)","calories":60,"protein":0.9,"carbs":15.7,"fat":0.1,"fiber":1.8},
-        {"id":"in_df_prunes","name":"Dried Prunes (Aloo Bukhara Dry)","cat":"Dry Fruits & Seeds","type":"veg","serving":"3 pieces (~30g)","calories":72,"protein":0.7,"carbs":19.2,"fat":0.1,"fiber":2.1},
-        {"id":"in_df_medjool_date","name":"Medjool / Large Dates","cat":"Dry Fruits & Seeds","type":"veg","serving":"2 pieces (~40g)","calories":110,"protein":0.7,"carbs":30,"fat":0.1,"fiber":2.7},
-        {"id":"in_df_makhana_dry","name":"Makhana Dry Roasted (No Oil)","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 bowl (25g)","calories":88,"protein":2.4,"carbs":19.2,"fat":0.1,"fiber":2.2,"isRaw":true},
-        {"id":"in_df_peanuts_raw","name":"Raw Peanuts (Moongfali)","cat":"Dry Fruits & Seeds","type":"veg","serving":"30g","calories":170,"protein":7.7,"carbs":4.8,"fat":14.8,"fiber":2.5,"isRaw":true},
-        {"id":"in_df_chia_only","name":"Chia Seeds","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 tbsp (~12g)","calories":58,"protein":2,"carbs":5.1,"fat":3.7,"fiber":4.1,"isRaw":true},
-        {"id":"in_df_flax_only","name":"Flax Seeds (Alsi)","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 tbsp (~10g)","calories":53,"protein":1.8,"carbs":2.9,"fat":4.2,"fiber":2.7,"isRaw":true},
-        {"id":"in_df_sunflower","name":"Sunflower Seeds (Surajmukhi)","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 tbsp (~15g)","calories":88,"protein":3.1,"carbs":3,"fat":7.7,"fiber":1.3,"isRaw":true},
-        {"id":"in_df_magaj","name":"Watermelon Seeds (Magaj)","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 tbsp (~15g)","calories":84,"protein":4.2,"carbs":2.3,"fat":7.1,"fiber":0.6,"isRaw":true},
-        {"id":"in_df_sesame","name":"Sesame Seeds (Til)","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 tbsp (~10g)","calories":57,"protein":1.8,"carbs":2.3,"fat":5,"fiber":1.2,"isRaw":true},
-        {"id":"in_df_sabja","name":"Sabja / Sweet Basil Seeds (Soaked)","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 tbsp dry (13g)","calories":55,"protein":2,"carbs":7,"fat":2.2,"fiber":5},
-        {"id":"in_df_trail_mix","name":"Dry Fruit & Seed Trail Mix","cat":"Dry Fruits & Seeds","type":"veg","serving":"30g mix","calories":165,"protein":4.8,"carbs":11.5,"fat":11.8,"fiber":2.5},
-        {"id":"in_sp_moong_raw","name":"Green Moong Sprouts (Raw)","cat":"Veg Protein","type":"veg","serving":"1 bowl (100g)","calories":75,"protein":6.2,"carbs":12.2,"fat":0.4,"fiber":4.2,"isRaw":true},
-        {"id":"in_sp_chana_raw","name":"Kala Chana Sprouts (Raw/Steamed)","cat":"Veg Protein","type":"veg","serving":"1 bowl (100g)","calories":115,"protein":6.8,"carbs":18.5,"fat":1.8,"fiber":5.4,"isRaw":true},
-        {"id":"in_sp_matki","name":"Matki / Moth Bean Sprouts","cat":"Veg Protein","type":"veg","serving":"1 bowl (100g)","calories":82,"protein":6.5,"carbs":13.5,"fat":0.5,"fiber":4,"isRaw":true},
-        {"id":"in_sp_mixed_raw","name":"Mixed Sprouts (Moong + Chana)","cat":"Veg Protein","type":"veg","serving":"1 bowl (120g)","calories":112,"protein":7.6,"carbs":17.6,"fat":1.2,"fiber":5.6,"isRaw":true},
-        {"id":"in_sp_alfalfa","name":"Alfalfa Sprouts","cat":"Veg Protein","type":"veg","serving":"1 bowl (60g)","calories":14,"protein":2.4,"carbs":1.3,"fat":0.4,"fiber":1.1,"isRaw":true},
-        {"id":"in_sp_peanut","name":"Boiled Peanut Sprouts","cat":"Veg Protein","type":"veg","serving":"100g","calories":180,"protein":9.5,"carbs":10,"fat":11.5,"fiber":4.5},
-        {"id":"in_sp_paneer_bowl","name":"Sprouts + Paneer Protein Bowl","cat":"Veg Protein","type":"veg","serving":"1 bowl (200g)","calories":245,"protein":17.5,"carbs":18,"fat":11.5,"fiber":5},
-        {"id":"in_sp_chilla","name":"Moong Sprouts Chilla","cat":"Veg Protein","type":"veg","serving":"1 medium chilla","calories":148,"protein":8.8,"carbs":19,"fat":3.8,"fiber":4.2},
-        {"id":"in_egg_2_boiled","name":"Boiled Whole Eggs (2 pcs)","cat":"Non-Veg & Eggs","type":"egg","serving":"2 large eggs","calories":156,"protein":12.6,"carbs":1.2,"fat":10.6,"fiber":0},
-        {"id":"in_egg_white_3","name":"Boiled Egg Whites (3 pcs)","cat":"Non-Veg & Eggs","type":"egg","serving":"3 large whites","calories":51,"protein":10.8,"carbs":0.6,"fat":0.3,"fiber":0},
-        {"id":"in_egg_white_4","name":"Boiled Egg Whites (4 pcs)","cat":"Non-Veg & Eggs","type":"egg","serving":"4 large whites","calories":68,"protein":14.4,"carbs":0.8,"fat":0.4,"fiber":0},
-        {"id":"in_egg_poached","name":"Poached Egg","cat":"Non-Veg & Eggs","type":"egg","serving":"1 large egg","calories":72,"protein":6.3,"carbs":0.4,"fat":4.8,"fiber":0},
-        {"id":"in_egg_scrambled","name":"Scrambled Eggs (2 Eggs)","cat":"Non-Veg & Eggs","type":"egg","serving":"2 eggs, 1 tsp butter","calories":198,"protein":12.6,"carbs":1.8,"fat":15.6,"fiber":0},
-        {"id":"in_egg_white_bhurji","name":"Egg White Bhurji (4 Whites)","cat":"Non-Veg & Eggs","type":"egg","serving":"4 whites + onion-tomato","calories":112,"protein":15,"carbs":3.8,"fat":3.8,"fiber":1},
-        {"id":"in_egg_white_om_3","name":"Egg White Omelette (3 Whites)","cat":"Non-Veg & Eggs","type":"egg","serving":"3 whites, ½ tsp oil","calories":76,"protein":11,"carbs":1.2,"fat":2.8,"fiber":0.3},
-        {"id":"in_egg_spinach_om","name":"Spinach & Mushroom Egg White Omelette","cat":"Non-Veg & Eggs","type":"egg","serving":"4 whites + palak + mushroom","calories":118,"protein":16.5,"carbs":4.5,"fat":3.2,"fiber":1.8},
-        {"id":"in_egg_chaat","name":"Boiled Egg Chaat (2 Eggs)","cat":"Non-Veg & Eggs","type":"egg","serving":"2 eggs + onion-tomato-lemon","calories":175,"protein":13.4,"carbs":5.2,"fat":10.8,"fiber":1.2},
-        {"id":"in_dalia_dry","name":"Wheat Dalia / Broken Wheat (Dry)","cat":"Breakfast & Tiffin","type":"veg","serving":"50g dry","calories":172,"protein":6.2,"carbs":34.5,"fat":0.9,"fiber":5.8,"isRaw":true},
-        {"id":"in_dalia_plain_cooked","name":"Plain Boiled Wheat Dalia","cat":"Breakfast & Tiffin","type":"veg","serving":"1 bowl (250g)","calories":175,"protein":6.2,"carbs":35,"fat":1,"fiber":5.8},
-        {"id":"in_dalia_moong","name":"Moong Dal Vegetable Dalia","cat":"Breakfast & Tiffin","type":"veg","serving":"1 bowl (250g)","calories":235,"protein":10.5,"carbs":38,"fat":4.2,"fiber":6.5},
-        {"id":"in_dalia_jaggery","name":"Sweet Dalia w/ Milk & Jaggery (Gud)","cat":"Breakfast & Tiffin","type":"veg","serving":"1 bowl (250g)","calories":248,"protein":8.2,"carbs":41,"fat":5.5,"fiber":4.8},
-        {"id":"in_dalia_soya","name":"High-Protein Soya Veg Dalia","cat":"Breakfast & Tiffin","type":"veg","serving":"1 bowl (280g)","calories":295,"protein":19.5,"carbs":40,"fat":5.4,"fiber":8.2},
-        {"id":"in_dalia_oats_mix","name":"Oats + Dalia Mix Bowl","cat":"Breakfast & Tiffin","type":"veg","serving":"1 bowl (250g)","calories":225,"protein":7.6,"carbs":37.5,"fat":4,"fiber":6.2},
-        {"id":"in_dalia_bajra","name":"Bajra / Millet Dalia (Khichdi)","cat":"Breakfast & Tiffin","type":"veg","serving":"1 bowl (250g)","calories":220,"protein":6.8,"carbs":36.5,"fat":4.5,"fiber":5.6},
-        {"id":"in_ragi_malt","name":"Ragi Malt / Porridge","cat":"Breakfast & Tiffin","type":"veg","serving":"1 bowl (250ml)","calories":155,"protein":4.6,"carbs":28.5,"fat":2.2,"fiber":4.2},
-        {"id":"in_black_tea","name":"Black Tea (Lal Chai, No Sugar)","cat":"Dairy & Drinks","type":"veg","serving":"1 cup (180ml)","calories":3,"protein":0,"carbs":0.7,"fat":0,"fiber":0},
-        {"id":"in_lemon_tea","name":"Lemon Tea (1 tsp honey/sugar)","cat":"Dairy & Drinks","type":"veg","serving":"1 cup (180ml)","calories":26,"protein":0.1,"carbs":6.5,"fat":0,"fiber":0.1},
-        {"id":"in_ginger_tulsi_tea","name":"Ginger Tulsi Kadak Tea (No Sugar)","cat":"Dairy & Drinks","type":"veg","serving":"1 cup (180ml)","calories":6,"protein":0.1,"carbs":1.3,"fat":0,"fiber":0.1},
-        {"id":"in_masala_chai","name":"Masala Chai (Toned Milk, 1 tsp sugar)","cat":"Dairy & Drinks","type":"veg","serving":"1 cup (150ml)","calories":78,"protein":2.2,"carbs":10.8,"fat":2.6,"fiber":0},
-        {"id":"in_elaichi_chai","name":"Elaichi Chai (No Sugar)","cat":"Dairy & Drinks","type":"veg","serving":"1 cup (150ml)","calories":52,"protein":2.2,"carbs":5,"fat":2.5,"fiber":0},
-        {"id":"in_green_tea_honey","name":"Green Tea w/ Lemon & Honey","cat":"Dairy & Drinks","type":"veg","serving":"1 cup (200ml)","calories":25,"protein":0,"carbs":6.2,"fat":0,"fiber":0},
-        {"id":"in_green_tea_tulsi","name":"Tulsi Green Tea (Unsweetened)","cat":"Dairy & Drinks","type":"veg","serving":"1 cup (200ml)","calories":3,"protein":0,"carbs":0.5,"fat":0,"fiber":0},
-        {"id":"in_chamomile_tea","name":"Chamomile / Herbal Tea","cat":"Dairy & Drinks","type":"veg","serving":"1 cup (200ml)","calories":2,"protein":0,"carbs":0.4,"fat":0,"fiber":0},
-        {"id":"in_espresso","name":"Espresso / Americano (No Sugar)","cat":"Dairy & Drinks","type":"veg","serving":"1 shot / mug","calories":4,"protein":0.2,"carbs":0.5,"fat":0,"fiber":0},
-        {"id":"in_filter_coffee","name":"South Indian Filter Coffee","cat":"Dairy & Drinks","type":"veg","serving":"1 cup (150ml)","calories":95,"protein":3.4,"carbs":11.2,"fat":3.8,"fiber":0},
-        {"id":"in_milk_coffee_nosugar","name":"Milk Coffee (Toned, No Sugar)","cat":"Dairy & Drinks","type":"veg","serving":"1 cup (200ml)","calories":76,"protein":3.8,"carbs":6.2,"fat":3.8,"fiber":0},
-        {"id":"in_cold_coffee_sf","name":"Cold Coffee (Low-fat, No Sugar)","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":115,"protein":7.2,"carbs":11.8,"fat":3.8,"fiber":0},
-        {"id":"in_protein_iced_coffee","name":"Protein Iced Coffee (Whey+Milk)","cat":"Dairy & Drinks","type":"veg","serving":"1 tall glass (300ml)","calories":195,"protein":28,"carbs":10.5,"fat":3.5,"fiber":0.5},
-        {"id":"in_bulletproof_coffee","name":"Black Coffee w/ 1 tsp Ghee","cat":"Dairy & Drinks","type":"veg","serving":"1 cup (200ml)","calories":50,"protein":0.3,"carbs":0,"fat":5,"fiber":0},
-        {"id":"in_amla_juice","name":"Fresh Amla Juice (Diluted)","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (200ml)","calories":18,"protein":0.3,"carbs":4.2,"fat":0.1,"fiber":0.5},
-        {"id":"in_lauki_juice","name":"Bottle Gourd (Lauki) Juice","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":32,"protein":1,"carbs":7.2,"fat":0.1,"fiber":1},
-        {"id":"in_abc_juice","name":"ABC Juice (Apple-Beet-Carrot)","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":95,"protein":1.8,"carbs":22,"fat":0.3,"fiber":2.5},
-        {"id":"in_raw100_atta","name":"Whole Wheat Atta (Raw Flour)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":341,"protein":12.1,"carbs":69.4,"fat":1.7,"fiber":11.2,"isRaw":true},
-        {"id":"in_raw100_dalia","name":"Wheat Dalia / Broken Wheat (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":342,"protein":12.3,"carbs":69,"fat":1.8,"fiber":11.6,"isRaw":true},
-        {"id":"in_raw100_oats","name":"Rolled Oats (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":380,"protein":13,"carbs":67,"fat":7,"fiber":10,"isRaw":true},
-        {"id":"in_raw100_besan","name":"Besan / Chickpea Flour (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":356,"protein":22,"carbs":57.8,"fat":6.7,"fiber":10.8,"isRaw":true},
-        {"id":"in_raw100_sooji","name":"Sooji / Rava / Semolina (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":355,"protein":11.5,"carbs":73,"fat":1,"fiber":3.9,"isRaw":true},
-        {"id":"in_raw100_rice_white","name":"White Basmati Rice (Raw Uncooked)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":356,"protein":7.1,"carbs":79,"fat":0.6,"fiber":1.3,"isRaw":true},
-        {"id":"in_raw100_rice_brown","name":"Brown Rice (Raw Uncooked)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":362,"protein":7.5,"carbs":76.2,"fat":2.7,"fiber":3.5,"isRaw":true},
-        {"id":"in_raw100_poha","name":"Poha / Flattened Rice (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":346,"protein":6.6,"carbs":77.3,"fat":1.2,"fiber":2.5,"isRaw":true},
-        {"id":"in_raw100_bajra","name":"Bajra Flour / Pearl Millet (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":361,"protein":11.6,"carbs":67.5,"fat":5,"fiber":11.5,"isRaw":true},
-        {"id":"in_raw100_jowar","name":"Jowar Flour / Sorghum (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":349,"protein":10.4,"carbs":72.6,"fat":1.9,"fiber":9.7,"isRaw":true},
-        {"id":"in_raw100_ragi","name":"Ragi Flour / Finger Millet (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":328,"protein":7.3,"carbs":72,"fat":1.3,"fiber":11.5,"isRaw":true},
-        {"id":"in_raw100_makki","name":"Makki Atta / Maize Flour (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":358,"protein":7.8,"carbs":75,"fat":3.5,"fiber":7.3,"isRaw":true},
-        {"id":"in_raw100_maida","name":"Maida / Refined Wheat Flour (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":348,"protein":11,"carbs":73.9,"fat":0.9,"fiber":2.7,"isRaw":true},
-        {"id":"in_raw100_sattu","name":"Chana Sattu Flour (Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":398,"protein":24,"carbs":60,"fat":6,"fiber":14,"isRaw":true},
-        {"id":"in_raw100_quinoa","name":"Quinoa (Raw Uncooked)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":368,"protein":14.1,"carbs":64.2,"fat":6.1,"fiber":7,"isRaw":true},
-        {"id":"in_raw100_vermicelli","name":"Vermicelli / Sevaiyan (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":352,"protein":10,"carbs":74,"fat":1.2,"fiber":3,"isRaw":true},
-        {"id":"in_raw100_sabudana","name":"Sabudana / Sago Pearls (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":351,"protein":0.2,"carbs":87.1,"fat":0.2,"fiber":0.9,"isRaw":true},
-        {"id":"in_raw100_arhar","name":"Arhar / Toor Dal (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":335,"protein":22.3,"carbs":57.6,"fat":1.7,"fiber":9.1,"isRaw":true},
-        {"id":"in_raw100_moong_yellow","name":"Yellow Moong Dal Split (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":348,"protein":24.5,"carbs":59.9,"fat":1.2,"fiber":8.2,"isRaw":true},
-        {"id":"in_raw100_moong_green","name":"Whole Green Moong (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":334,"protein":24,"carbs":56.7,"fat":1.3,"fiber":16.3,"isRaw":true},
-        {"id":"in_raw100_masoor","name":"Masoor Dal / Red Lentil (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":343,"protein":25.1,"carbs":59,"fat":0.7,"fiber":10.7,"isRaw":true},
-        {"id":"in_raw100_chana_dal","name":"Chana Dal Split (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":360,"protein":20.8,"carbs":59.8,"fat":5.6,"fiber":15.3,"isRaw":true},
-        {"id":"in_raw100_urad_kali","name":"Kali Urad Dal / Whole Black (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":341,"protein":24,"carbs":59.6,"fat":1.4,"fiber":18.3,"isRaw":true},
-        {"id":"in_raw100_urad_white","name":"White Urad Dal Split (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":347,"protein":24,"carbs":59,"fat":1.6,"fiber":11.9,"isRaw":true},
-        {"id":"in_raw100_rajma","name":"Rajma / Kidney Beans (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":333,"protein":22.9,"carbs":60.6,"fat":1.3,"fiber":15.2,"isRaw":true},
-        {"id":"in_raw100_kabuli","name":"Kabuli Chana / Chickpeas (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":364,"protein":19.3,"carbs":60.6,"fat":6,"fiber":17.4,"isRaw":true},
-        {"id":"in_raw100_kala_chana","name":"Kala Chana / Black Chickpea (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":360,"protein":17.1,"carbs":60.9,"fat":5.3,"fiber":17,"isRaw":true},
-        {"id":"in_raw100_lobiya","name":"Lobiya / Black-Eyed Peas (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":336,"protein":23.5,"carbs":60,"fat":1.3,"fiber":10.6,"isRaw":true},
-        {"id":"in_raw100_soya_chunks","name":"Soya Chunks (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":345,"protein":52,"carbs":33,"fat":0.5,"fiber":13,"isRaw":true},
-        {"id":"in_raw100_soya_granules","name":"Soya Granules (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":345,"protein":52,"carbs":33,"fat":0.5,"fiber":13,"isRaw":true},
-        {"id":"in_raw100_roasted_chana","name":"Roasted Chana / Bhuna Chana (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":369,"protein":20.6,"carbs":58.3,"fat":5.9,"fiber":15.2,"isRaw":true},
-        {"id":"in_raw100_chk_breast","name":"Chicken Breast (Raw Uncooked)","cat":"Raw Ingredients (100g)","type":"nonveg","serving":"100g raw","calories":120,"protein":22.5,"carbs":0,"fat":2.6,"fiber":0,"isRaw":true},
-        {"id":"in_raw100_chk_thigh","name":"Chicken Thigh Boneless (Raw)","cat":"Raw Ingredients (100g)","type":"nonveg","serving":"100g raw","calories":142,"protein":19.8,"carbs":0,"fat":6.8,"fiber":0,"isRaw":true},
-        {"id":"in_raw100_chk_drum","name":"Chicken Leg / Drumstick (Raw)","cat":"Raw Ingredients (100g)","type":"nonveg","serving":"100g raw edible","calories":125,"protein":19,"carbs":0,"fat":5.1,"fiber":0,"isRaw":true},
-        {"id":"in_raw100_fish_rohu","name":"Fish Rohu / Basa Fillet (Raw)","cat":"Raw Ingredients (100g)","type":"nonveg","serving":"100g raw","calories":97,"protein":17.5,"carbs":0,"fat":2.8,"fiber":0,"isRaw":true},
-        {"id":"in_raw100_prawns","name":"Prawns / Shrimp (Raw)","cat":"Raw Ingredients (100g)","type":"nonveg","serving":"100g raw","calories":85,"protein":18.4,"carbs":0.9,"fat":0.8,"fiber":0,"isRaw":true},
-        {"id":"in_raw100_mutton","name":"Mutton Lean (Raw Uncooked)","cat":"Raw Ingredients (100g)","type":"nonveg","serving":"100g raw","calories":194,"protein":21,"carbs":0,"fat":12,"fiber":0,"isRaw":true},
-        {"id":"in_raw100_egg_whole","name":"Whole Egg Liquid (Raw)","cat":"Raw Ingredients (100g)","type":"egg","serving":"100g raw (~2 eggs)","calories":143,"protein":12.6,"carbs":0.7,"fat":9.5,"fiber":0,"isRaw":true},
-        {"id":"in_raw100_egg_white","name":"Egg White Liquid (Raw)","cat":"Raw Ingredients (100g)","type":"egg","serving":"100g raw (~3 whites)","calories":52,"protein":10.9,"carbs":0.7,"fat":0.2,"fiber":0,"isRaw":true},
-        {"id":"in_raw100_milk_toned","name":"Toned Milk (per 100ml)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100ml","calories":60,"protein":3,"carbs":4.8,"fat":3,"fiber":0,"isRaw":true},
-        {"id":"in_raw100_milk_dt","name":"Double Toned Milk (per 100ml)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100ml","calories":46,"protein":3,"carbs":4.8,"fat":1.5,"fiber":0,"isRaw":true},
-        {"id":"in_raw100_milk_full","name":"Full Cream Milk (per 100ml)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100ml","calories":86,"protein":3.2,"carbs":4.8,"fat":6,"fiber":0,"isRaw":true},
-        {"id":"in_raw100_curd","name":"Curd / Dahi Toned (per 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g","calories":63,"protein":3.5,"carbs":4.7,"fat":3.2,"fiber":0,"isRaw":true},
-        {"id":"in_raw100_greek","name":"Greek Yogurt / Hung Curd (100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g","calories":77,"protein":9.7,"carbs":3.7,"fat":2.3,"fiber":0,"isRaw":true},
-        {"id":"in_raw100_ghee","name":"Desi Ghee (Weighed 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g","calories":900,"protein":0,"carbs":0,"fat":100,"fiber":0,"isRaw":true},
-        {"id":"in_raw100_oil","name":"Cooking / Mustard Oil (100ml)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100ml","calories":884,"protein":0,"carbs":0,"fat":100,"fiber":0,"isRaw":true},
-        {"id":"in_raw100_butter","name":"Butter Salted (100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g","calories":717,"protein":0.9,"carbs":0.1,"fat":81.1,"fiber":0,"isRaw":true},
-        {"id":"in_raw100_pb","name":"Peanut Butter (100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g","calories":598,"protein":25.1,"carbs":20,"fat":50,"fiber":7.5,"isRaw":true},
-        {"id":"in_raw100_honey","name":"Honey / Shahad (100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g","calories":304,"protein":0.3,"carbs":82.4,"fat":0,"fiber":0.2,"isRaw":true},
-        {"id":"in_raw100_jaggery","name":"Jaggery / Gud (100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g","calories":383,"protein":0.4,"carbs":98,"fat":0.1,"fiber":0,"isRaw":true},
-        {"id":"in_raw100_tomato","name":"Tomato / Tamatar (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":18,"protein":0.9,"carbs":3.9,"fat":0.2,"fiber":1.2,"isRaw":true},
-        {"id":"in_raw100_onion","name":"Onion / Pyaz (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":40,"protein":1.1,"carbs":9.3,"fat":0.1,"fiber":1.7,"isRaw":true},
-        {"id":"in_raw100_potato","name":"Potato / Aloo (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":77,"protein":2,"carbs":17.5,"fat":0.1,"fiber":2.2,"isRaw":true},
-        {"id":"in_raw100_sweet_potato","name":"Sweet Potato / Shakarkandi (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":86,"protein":1.6,"carbs":20.1,"fat":0.1,"fiber":3,"isRaw":true},
-        {"id":"in_raw100_cucumber","name":"Cucumber / Kheera (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":15,"protein":0.7,"carbs":3.6,"fat":0.1,"fiber":0.5,"isRaw":true},
-        {"id":"in_raw100_carrot","name":"Carrot / Gajar (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":41,"protein":0.9,"carbs":9.6,"fat":0.2,"fiber":2.8,"isRaw":true},
-        {"id":"in_raw100_bhindi","name":"Bhindi / Okra (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":33,"protein":1.9,"carbs":7.5,"fat":0.2,"fiber":3.2,"isRaw":true},
-        {"id":"in_raw100_lauki","name":"Lauki / Bottle Gourd (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":14,"protein":0.6,"carbs":3.4,"fat":0,"fiber":0.5,"isRaw":true},
-        {"id":"in_raw100_tori","name":"Tori / Ridge Gourd (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":20,"protein":1.2,"carbs":4.4,"fat":0.2,"fiber":1.3,"isRaw":true},
-        {"id":"in_raw100_karela","name":"Karela / Bitter Gourd (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":17,"protein":1,"carbs":3.7,"fat":0.2,"fiber":2.8,"isRaw":true},
-        {"id":"in_raw100_baingan","name":"Baingan / Eggplant (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":25,"protein":1,"carbs":5.9,"fat":0.2,"fiber":3,"isRaw":true},
-        {"id":"in_raw100_pumpkin","name":"Pumpkin / Kaddu (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":26,"protein":1,"carbs":6.5,"fat":0.1,"fiber":0.5,"isRaw":true},
-        {"id":"in_raw100_methi","name":"Methi / Fenugreek Leaves (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":49,"protein":4.4,"carbs":6,"fat":0.9,"fiber":4.9,"isRaw":true},
-        {"id":"in_raw100_ginger","name":"Ginger / Adrak (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":80,"protein":1.8,"carbs":17.8,"fat":0.8,"fiber":2,"isRaw":true},
-        {"id":"in_raw100_garlic","name":"Garlic / Lehsun (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":149,"protein":6.4,"carbs":33.1,"fat":0.5,"fiber":2.1,"isRaw":true},
-        {"id":"in_raw100_green_chilli","name":"Green Chilli / Hari Mirch (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":40,"protein":2,"carbs":8.8,"fat":0.2,"fiber":1.5,"isRaw":true},
-        {"id":"in_raw100_almonds","name":"Almonds / Badam (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":579,"protein":21.2,"carbs":21.6,"fat":49.9,"fiber":12.5,"isRaw":true},
-        {"id":"in_raw100_walnuts","name":"Walnuts / Akhrot (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":654,"protein":15.2,"carbs":13.7,"fat":65.2,"fiber":6.7,"isRaw":true},
-        {"id":"in_raw100_cashews","name":"Cashews / Kaju (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":553,"protein":18.2,"carbs":30.2,"fat":43.9,"fiber":3.3,"isRaw":true},
-        {"id":"in_raw100_pistachio","name":"Pistachios / Pista (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":562,"protein":20.2,"carbs":27.2,"fat":45.3,"fiber":10.6,"isRaw":true},
-        {"id":"in_raw100_peanuts","name":"Peanuts / Moongfali (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":567,"protein":25.8,"carbs":16.1,"fat":49.2,"fiber":8.5,"isRaw":true},
-        {"id":"in_raw100_makhana","name":"Makhana / Foxnuts (Raw Dry 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":347,"protein":9.7,"carbs":76.9,"fat":0.1,"fiber":8.8,"isRaw":true},
-        {"id":"in_raw100_chia","name":"Chia Seeds (Raw Dry 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":486,"protein":16.5,"carbs":42.1,"fat":30.7,"fiber":34.4,"isRaw":true},
-        {"id":"in_raw100_flax","name":"Flax Seeds / Alsi (Raw Dry 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":534,"protein":18.3,"carbs":28.9,"fat":42.2,"fiber":27.3,"isRaw":true},
-        {"id":"in_raw100_dates","name":"Dates / Khajoor (100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g","calories":282,"protein":2.5,"carbs":75,"fat":0.4,"fiber":8,"isRaw":true},
-        {"id":"in_raw100_raisins","name":"Raisins / Kishmish (100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g","calories":299,"protein":3.1,"carbs":79.2,"fat":0.5,"fiber":3.7,"isRaw":true},
-      ];
-
       const defaultState = () => ({
         schemaVersion: SCHEMA_VERSION, updatedAt: new Date().toISOString(),
         profile: {
           name: 'Vikas', startWeightKg: 82.0, currentWeightKg: 82.0, targetWeightKg: 74.0, goalType: 'Cut', weeklyPaceKg: 0.5,
           age: 28, gender: 'male', heightCm: 175, activityLevel: 'moderate',
-          targets: { calories: 2100, protein: 160, carbs: 210, fat: 65, fiber: 30, waterMl: 3000 },
+          targets: { waterMl: 3000 },
         },
         settings: {
           theme: 'light', privacyBlurActive: false,
@@ -830,7 +388,6 @@
           units: { weight: 'kg', height: 'cm', volume: 'ml', currency: '₹' },
           lastExportedAt: null,
         },
-        savedFoods: [],
         dailyLogs: {},
         measurements: [],
         workouts: defaultWorkouts(),
@@ -848,10 +405,8 @@
             logs[k] = {
               date: k,
               weightKg: typeof v.weightKg === 'number' ? v.weightKg : null,
-              meals: Array.isArray(v.meals) ? v.meals.map((m) => ({ ...m, fiber: round1(m.fiber || 0) })) : [],
               waterMl: Number(v.waterMl) || 0,
               waterEvents: Array.isArray(v.waterEvents) ? v.waterEvents : [],
-              copyYesterdayDatesUsed: Array.isArray(v.copyYesterdayDatesUsed) ? v.copyYesterdayDatesUsed : [],
             };
           }
         }
@@ -901,11 +456,6 @@
             heightCm: Number(raw.profile && raw.profile.heightCm) || base.profile.heightCm,
             activityLevel: (raw.profile && raw.profile.activityLevel) || base.profile.activityLevel,
             targets: {
-              calories: Number(rawTgt.calories) || base.profile.targets.calories,
-              protein: Number(rawTgt.protein) || base.profile.targets.protein,
-              carbs: Number(rawTgt.carbs) || base.profile.targets.carbs,
-              fat: Number(rawTgt.fat) || base.profile.targets.fat,
-              fiber: Number(rawTgt.fiber) || base.profile.targets.fiber,
               waterMl: Number(rawTgt.waterMl) || base.profile.targets.waterMl,
             },
           },
@@ -917,7 +467,6 @@
               measurements: Boolean(raw.settings && raw.settings.blurOnLaunch && raw.settings.blurOnLaunch.measurements),
             },
           },
-          savedFoods: Array.isArray(raw.savedFoods) ? raw.savedFoods.map((f) => ({ ...f, fiber: round1(f.fiber || 0) })) : [],
           dailyLogs: logs, measurements, workouts, sobriety: sob, spend,
         };
       };
@@ -935,21 +484,14 @@
       const saveRestore = (reason) => { try { localStorage.setItem(RESTORE_KEY, JSON.stringify({ savedAt: new Date().toISOString(), reason, state: JSON.parse(JSON.stringify(state)) })); } catch {} };
       const loadRestore = () => { try { const r = localStorage.getItem(RESTORE_KEY); return r ? JSON.parse(r) : null; } catch { return null; } };
 
-      const sumDay = (log) => (log.meals || []).reduce((a, m) => ({ calories: Math.round(a.calories + (+m.calories || 0)), protein: round1(a.protein + (+m.protein || 0)), carbs: round1(a.carbs + (+m.carbs || 0)), fat: round1(a.fat + (+m.fat || 0)), fiber: round1(a.fiber + (+m.fiber || 0)) }), { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 });
       const calcMetrics = (p) => {
         const hM = Math.max(1, p.heightCm / 100), w = Math.max(20, p.currentWeightKg), age = Math.max(12, p.age);
         const bmi = round1(w / (hM * hM));
         const cat = bmi < 18.5 ? 'Underweight' : bmi < 25 ? 'Healthy' : bmi < 30 ? 'Overweight' : 'Obese';
         const bmr = Math.round(10 * w + 6.25 * p.heightCm - 5 * age + (p.gender === 'male' ? 5 : -161));
         const tdee = Math.round(bmr * (ACTIVITY_MULT[p.activityLevel] || ACTIVITY_MULT.moderate).factor);
-        const offset = Math.round(Math.max(0, Math.min(1.5, p.weeklyPaceKg)) * 1100);
-        const cal = p.goalType === 'Cut' ? Math.max(1200, tdee - offset) : p.goalType === 'Bulk' ? tdee + Math.max(200, offset) : tdee;
-        const pro = Math.round(w * (p.goalType === 'Bulk' ? 1.8 : 2.0));
-        const fat = Math.max(40, Math.round((cal * 0.25) / 9));
-        const carb = Math.round(Math.max(0, cal - pro * 4 - fat * 9) / 4);
-        const fiber = Math.max(25, Math.round((cal / 1000) * 14));
         const water = Math.max(2000, Math.round((w * 35) / 250) * 250);
-        return { bmi, cat, bmr, tdee, cal, pro, carb, fat, fiber, water };
+        return { bmi, cat, bmr, tdee, water };
       };
       const streakParts = (startIso) => {
         const ms = Math.max(0, Date.now() - new Date(startIso).getTime());
@@ -1053,10 +595,8 @@
       };
 
       // UI state
-      let activeTab = 'home', selectedDate = todayKey(), drawerOpen = false, savedDrawerOpen = false;
-      let savedSearch = '', savedMeal = 'Lunch', scalingItem = null, editSavedItem = null;
-      let indianDrawerOpen = false, indianSearch = '', indianCat = 'All', indianDietType = 'all', indianTag = 'all', indianMeal = 'Lunch', indianScaleItem = null, indianScaleUnit = null, indianScaleQty = 1;
-      let mealModal = null, weightModal = null, confirmModal = null, pinModalOpen = false;
+      let activeTab = 'home', selectedDate = todayKey(), drawerOpen = false;
+      let weightModal = null, confirmModal = null, pinModalOpen = false;
       let habitModal = null, urgeModal = null, expenseModal = null, measModal = null;
       let routineModal = null; // { id?, name, exercises: [{ id, name, mode }], newExName }
       let workoutDraft = null; // { id?, routineId?, date, title, durationMin, notes, exercises: [{ id, name, mode, sets: [{ id, weight, reps, durationSec, done }] }] }
@@ -1111,7 +651,6 @@
 
       const NAV = [
         { id: 'home', label: 'Home', icon: 'home' },
-        { id: 'diet', label: 'Diet', icon: 'diet' },
         { id: 'workout', label: 'Workout', icon: 'workout' },
         { id: 'progress', label: 'Progress', icon: 'progress' },
         { id: 'sobriety', label: 'Sobriety', icon: 'sobriety' },
@@ -1184,7 +723,7 @@
       }, 1000);
 
       function renderHome() {
-        const d = getDay(), p = state.profile, tot = sumDay(d), remCal = p.targets.calories - tot.calories;
+        const d = getDay(), p = state.profile;
         const dispW = d.weightKg !== null ? d.weightKg : p.currentWeightKg;
         const deltaW = round1(p.currentWeightKg - p.targetWeightKg);
         const journey = Math.abs(p.startWeightKg - p.targetWeightKg);
@@ -1221,7 +760,7 @@
           </div>
 
           ${dateBar(`<div class="row">
-            <button data-act="open-add-meal" class="vf-btn vf-btn-sm vf-btn-primary">${ic('plus', 14)} Meal</button>
+            <button data-act="water" data-amt="500" class="vf-btn vf-btn-sm vf-btn-primary">+ 500ml</button>
             <button data-act="open-weight" class="vf-btn vf-btn-sm vf-btn-secondary">+ Weight</button>
             <button data-act="start-workout" class="vf-btn vf-btn-sm vf-btn-secondary">+ Workout</button>
             <button data-act="open-meas" class="vf-btn vf-btn-sm vf-btn-secondary">${ic('ruler', 13)} Measure</button>
@@ -1240,19 +779,6 @@
               </div>
             </div>
 
-            <!-- Macros -->
-            <div class="vf-card stack-sm">
-              <div class="between-top"><div><h2 class="h2">Calories &amp; Macros</h2><button data-nav="diet" class="sub" style="padding:0;text-decoration:underline">Open Diet log →</button></div><button data-act="open-add-meal" class="vf-btn vf-btn-sm vf-btn-secondary">+ Meal</button></div>
-              <div class="between tabular-nums"><div><span class="med-num">${tot.calories}</span> <span style="color:var(--vf-text-m);font-size:12px">/ ${p.targets.calories} kcal</span></div><span style="font-size:12px;font-weight:600;color:${remCal < 0 ? 'var(--vf-rose)' : 'var(--vf-emerald)'}">${remCal < 0 ? `${Math.abs(remCal)} over` : `${remCal} left`}</span></div>
-              ${bar(tot.calories, p.targets.calories, 'emerald', true)}
-              <div class="macro-home-grid tabular-nums" style="font-size:11px">
-                ${[['Protein', tot.protein, p.targets.protein, 'indigo', false], ['Carbs', tot.carbs, p.targets.carbs, 'amber', true], ['Fat', tot.fat, p.targets.fat, 'emerald', true], ['Fiber', tot.fiber, p.targets.fiber, 'teal', false]].map(([l, v, t, c, od]) => {
-                  const rem = round1(t - v);
-                  return `<div style="display:flex;flex-direction:column;gap:4px"><div class="between"><strong>${l}</strong><span style="color:var(--vf-text-m)">${rem < 0 ? Math.abs(rem) + 'g +' : rem + 'g'}</span></div>${bar(v, t, c, od, true)}<span style="color:var(--vf-text-m)"><strong style="color:var(--vf-text)">${v}</strong>/${t}g</span></div>`;
-                }).join('')}
-              </div>
-            </div>
-
             <!-- Water -->
             <div class="vf-card stack-sm">
               <div class="between-top"><div><h2 class="h2">Water Tracker</h2><p class="sub tabular-nums">${Math.max(0, p.targets.waterMl - d.waterMl)} ml remaining</p></div><span class="vf-pill tabular-nums">${Math.round((d.waterMl / Math.max(1, p.targets.waterMl)) * 100)}%</span></div>
@@ -1266,7 +792,7 @@
             </div>
 
             <!-- Today's Workout -->
-            <div class="vf-card stack-sm" style="display:flex;flex-direction:column;justify-content:space-between">
+            <div class="vf-card stack-sm" style="grid-column:1 / -1;display:flex;flex-direction:column;justify-content:space-between">
               <div class="between-top">
                 <div><h2 class="h2">Today's Workout</h2><p class="sub tabular-nums">${dayWorkouts.length ? `${dayWorkouts.length} session(s) · ${Math.round(dayWorkouts.reduce((a, s) => a + sessionVolume(s), 0)).toLocaleString()} kg` : 'Ready to train?'}</p></div>
                 <button data-act="start-workout" class="vf-btn vf-btn-sm ${dayWorkouts.length ? 'vf-btn-secondary' : 'vf-btn-primary'}">${ic('workout', 14)} ${dayWorkouts.length ? 'New' : 'Start'}</button>
@@ -1286,46 +812,6 @@
             </div>
             ${blurWrap('measurements', 'Measurements', measCardInner)}
           </div>
-        </div>`;
-      }
-
-      function renderDiet() {
-        const d = getDay(), tot = sumDay(d), tg = state.profile.targets, yKey = shiftDate(selectedDate, -1);
-        const dup = (d.copyYesterdayDatesUsed || []).includes(yKey);
-        return `<div class="stack">
-          <div class="stack-sm">
-            <div><h1 class="h1">Diet, Indian DB &amp; Fiber</h1><p class="sub">HealthifyMe-ref Indian food database (${INDIAN_FOOD_DB.length} items, with Fiber) + manual logging.</p></div>
-            ${dateBar(`<div class="row">
-              <button data-act="open-indian-db" class="vf-btn vf-btn-sm vf-btn-primary">${ic('search', 14)} Indian Food DB</button>
-              <button data-act="open-add-meal" class="vf-btn vf-btn-sm vf-btn-secondary">${ic('plus', 14)} Manual</button>
-              <button data-act="open-saved" class="vf-btn vf-btn-sm vf-btn-secondary">${ic('book', 14)} Saved (${state.savedFoods.length})</button>
-              <button data-act="copy-yesterday" class="vf-btn vf-btn-sm vf-btn-secondary">${ic('copy', 14)} Copy Yesterday</button>
-            </div>`)}
-          </div>
-          ${dup ? `<div class="banner banner-amber"><span><strong>Soft warning:</strong> Already ran Copy Yesterday from ${yKey} into ${selectedDate}.</span></div>` : ''}
-          <div class="vf-card grid-5 tabular-nums">
-            ${[['Calories', tot.calories, tg.calories, 'kcal', 'emerald', true], ['Protein', tot.protein, tg.protein, 'g', 'indigo', false], ['Carbs', tot.carbs, tg.carbs, 'g', 'amber', true], ['Fat', tot.fat, tg.fat, 'g', 'emerald', true], ['Fiber', tot.fiber, tg.fiber, 'g', 'teal', false]].map(([l, v, t, u, c, od]) => {
-              const rem = round1(t - v);
-              return `<div style="display:flex;flex-direction:column;gap:5px"><div class="between" style="font-size:12px"><strong>${l}</strong><span style="font-weight:600;color:${rem < 0 && od ? 'var(--vf-rose)' : 'var(--vf-emerald)'}">${rem < 0 ? `${Math.abs(rem)} ${od ? 'over' : 'extra'}` : `${rem} left`}</span></div><div><strong style="font-size:18px">${v}</strong> <span style="font-size:11px;color:var(--vf-text-m)">/ ${t} ${u}</span></div>${bar(v, t, c, od, true)}</div>`;
-            }).join('')}
-          </div>
-          ${MEAL_TYPES.map((meal) => {
-            const list = d.meals.filter((m) => m.meal === meal);
-            const sub = list.reduce((a, m) => ({ cal: a.cal + (+m.calories || 0), p: round1(a.p + (+m.protein || 0)), c: round1(a.c + (+m.carbs || 0)), f: round1(a.f + (+m.fat || 0)), fib: round1(a.fib + (+m.fiber || 0)) }), { cal: 0, p: 0, c: 0, f: 0, fib: 0 });
-            return `<div class="vf-card-flush">
-              <div class="between" style="padding:12px 16px;background:var(--vf-canvas)">
-                <div><h2 class="h2">${meal}</h2><p class="sub tabular-nums"><strong>${Math.round(sub.cal)}</strong> kcal · P ${sub.p}g · C ${sub.c}g · F ${sub.f}g · <span style="color:var(--vf-teal-ink)">Fib ${sub.fib}g</span></p></div>
-                <div class="row" style="gap:6px">
-                  <button data-act="open-indian-db" data-meal="${meal}" class="vf-btn vf-btn-sm vf-btn-muted">${ic('search', 12)} DB</button>
-                  <button data-act="open-add-meal" data-meal="${meal}" class="vf-btn vf-btn-sm vf-btn-secondary">${ic('plus', 13)} Add</button>
-                </div>
-              </div>
-              ${list.length ? list.map((it) => `<div class="list-row">
-                <div><div class="row"><strong>${esc(it.name)}</strong><span class="vf-pill">${esc(it.serving)}</span></div>${it.notes ? `<div class="sub">${esc(it.notes)}</div>` : ''}</div>
-                <div class="row tabular-nums" style="font-size:12px"><strong>${it.calories} kcal</strong><span style="color:var(--vf-indigo)">P ${it.protein}g</span><span style="color:var(--vf-amber-ink)">C ${it.carbs}g</span><span style="color:var(--vf-emerald-ink)">F ${it.fat}g</span><span style="color:var(--vf-teal-ink)">Fib ${round1(it.fiber || 0)}g</span><button data-act="edit-meal" data-id="${it.id}" class="icon-btn">${ic('edit', 14)}</button><button data-act="del-meal" data-id="${it.id}" class="icon-btn" style="color:var(--vf-rose)">${ic('trash', 14)}</button></div>
-              </div>`).join('') : `<div style="padding:18px;text-align:center;font-size:12px;color:var(--vf-text-m);border-top:1px solid var(--vf-border)">No items logged for ${meal.toLowerCase()}. Tap <strong>DB</strong> for quick North Indian macros.</div>`}
-            </div>`;
-          }).join('')}
         </div>`;
       }
 
@@ -1576,8 +1062,7 @@
         const wPts = keys.filter((k) => typeof state.dailyLogs[k].weightKg === 'number').slice(-14).map((k) => ({ date: k, val: state.dailyLogs[k].weightKg }));
         const avg = (arr) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0);
         const last7 = keys.slice(-7).map((k) => state.dailyLogs[k]);
-        const avgCal = Math.round(avg(last7.map((d) => sumDay(d).calories).filter((x) => x > 0)));
-        const avgPro = round1(avg(last7.map((d) => sumDay(d).protein).filter((x) => x > 0)));
+
         const avgWater = (avg(last7.map((d) => d.waterMl).filter((x) => x > 0)) / 1000).toFixed(2);
         const delta = round1(state.profile.currentWeightKg - state.profile.startWeightKg);
 
@@ -1588,13 +1073,13 @@
           .slice(-14)
           .map((m) => ({ date: m.date, val: m[measChartKey] }));
 
-        const calBars = recent.map((k) => {
-          const c = sumDay(state.dailyLogs[k]).calories;
-          const pct = Math.min(100, Math.round((c / Math.max(1, state.profile.targets.calories)) * 100));
-          const over = c > state.profile.targets.calories;
+        const waterBars = recent.map((k) => {
+          const w = state.dailyLogs[k].waterMl || 0;
+          const pct = Math.min(100, Math.round((w / Math.max(1, state.profile.targets.waterMl)) * 100));
+          const hit = w >= state.profile.targets.waterMl;
           return `<div style="flex:1;min-width:16px;display:flex;flex-direction:column;align-items:center;gap:4px">
             <div style="width:100%;height:84px;background:var(--vf-muted);border-radius:6px;display:flex;align-items:flex-end;overflow:hidden">
-              <div style="width:100%;height:${pct}%;background:${over ? 'var(--vf-rose)' : 'var(--vf-emerald)'};border-radius:6px 6px 0 0" title="${k}: ${c} kcal"></div>
+              <div style="width:100%;height:${pct}%;background:${hit ? 'var(--vf-emerald)' : 'var(--vf-indigo)'};border-radius:6px 6px 0 0" title="${k}: ${w} ml"></div>
             </div>
             <span class="tabular-nums" style="font-size:10px;color:var(--vf-text-m)">${k.slice(8)}</span>
           </div>`;
@@ -1657,9 +1142,9 @@
           </div>
           <div class="grid-4 tabular-nums">
             <div class="vf-card" style="padding:14px"><div class="sub">Weight Change</div><div class="med-num" style="color:${delta <= 0 ? 'var(--vf-emerald)' : 'var(--vf-indigo)'}">${delta > 0 ? '+' : ''}${delta} kg</div><div class="sub">from ${state.profile.startWeightKg} kg</div></div>
-            <div class="vf-card" style="padding:14px"><div class="sub">7d Avg Calories</div><div class="med-num">${avgCal}</div><div class="sub">target ${state.profile.targets.calories}</div></div>
-            <div class="vf-card" style="padding:14px"><div class="sub">7d Avg Protein</div><div class="med-num" style="color:var(--vf-indigo)">${avgPro}g</div><div class="sub">target ${state.profile.targets.protein}g</div></div>
-            <div class="vf-card" style="padding:14px"><div class="sub">7d Avg Water</div><div class="med-num">${avgWater}L</div><div class="sub">target ${(state.profile.targets.waterMl / 1000).toFixed(1)}L</div></div>
+            <div class="vf-card" style="padding:14px"><div class="sub">7d Avg Water</div><div class="med-num" style="color:var(--vf-indigo)">${avgWater}L</div><div class="sub">target ${(state.profile.targets.waterMl / 1000).toFixed(1)}L</div></div>
+            <div class="vf-card" style="padding:14px"><div class="sub">Logged Days</div><div class="med-num">${keys.length}</div><div class="sub">total check-ins</div></div>
+            <div class="vf-card" style="padding:14px"><div class="sub">Workouts</div><div class="med-num">${state.workouts.sessions.length}</div><div class="sub">${state.workouts.routines.length} routine(s)</div></div>
           </div>
           <div class="vf-card stack-sm">
             <div class="between"><div><h2 class="h2">Body Part Measurements</h2><p class="sub">Track neck, shoulders, chest, waist, hips, arms (relaxed &amp; flex), thighs, calves &amp; body fat %</p></div><button data-act="open-meas" class="vf-btn vf-btn-sm vf-btn-secondary">${ic('plus', 13)} Add Entry</button></div>
@@ -1667,17 +1152,17 @@
           </div>
           <div class="grid-2">
             <div class="vf-card stack-sm"><h2 class="h2">Weight Trend (kg)</h2>${buildLineSvg(wPts, 'kg', state.profile.targetWeightKg, 'var(--vf-indigo)')}</div>
-            <div class="vf-card stack-sm"><h2 class="h2">Calories (Last 14 Days)</h2>${recent.length ? `<div style="display:flex;gap:6px;align-items:flex-end">${calBars}</div>` : '<p class="sub" style="padding:20px 0;text-align:center">Log meals on Diet to see calorie adherence bars.</p>'}</div>
+            <div class="vf-card stack-sm"><h2 class="h2">Water Intake (Last 14 Days)</h2>${recent.length ? `<div style="display:flex;gap:6px;align-items:flex-end">${waterBars}</div>` : '<p class="sub" style="padding:20px 0;text-align:center">Log water on Home to see hydration bars.</p>'}</div>
           </div>
           <div class="vf-card-flush">
             <div style="padding:12px 16px"><h2 class="h2">Recent Daily Logs (${keys.length})</h2></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Date</th><th>Weight</th><th>Calories</th><th>Protein</th><th>Fiber</th><th>Water</th></tr></thead>
+                <thead><tr><th>Date</th><th>Weight</th><th>Water</th></tr></thead>
                 <tbody class="tabular-nums">
-                  ${keys.length === 0 ? '<tr><td colspan="6" style="text-align:center;color:var(--vf-text-m);padding:20px">No daily logs yet. Start logging on Home or load sample data in Profile.</td></tr>' : keys.slice().reverse().slice(0, 14).map((k) => {
-                    const d = state.dailyLogs[k], s = sumDay(d);
-                    return `<tr><td><strong>${k}</strong></td><td>${d.weightKg !== null ? d.weightKg + ' kg' : '—'}</td><td>${s.calories}</td><td>${s.protein}g</td><td style="color:var(--vf-teal-ink)">${s.fiber}g</td><td>${(d.waterMl / 1000).toFixed(2)}L</td></tr>`;
+                  ${keys.length === 0 ? '<tr><td colspan="3" style="text-align:center;color:var(--vf-text-m);padding:20px">No daily logs yet. Start logging on Home or load sample data in Profile.</td></tr>' : keys.slice().reverse().slice(0, 14).map((k) => {
+                    const d = state.dailyLogs[k];
+                    return `<tr><td><strong>${k}</strong></td><td>${d.weightKg !== null ? d.weightKg + ' kg' : '—'}</td><td>${(d.waterMl / 1000).toFixed(2)}L</td></tr>`;
                   }).join('')}
                 </tbody>
               </table>
@@ -1792,12 +1277,12 @@
               <div class="vf-card" style="padding:12px;background:var(--vf-canvas)"><div class="sub">BMI</div><div class="med-num">${m.bmi}</div><div style="font-size:11px;color:var(--vf-indigo)">${m.cat}</div></div>
               <div class="vf-card" style="padding:12px;background:var(--vf-canvas)"><div class="sub">BMR</div><div class="med-num">${m.bmr}</div><div class="sub">kcal rest</div></div>
               <div class="vf-card" style="padding:12px;background:var(--vf-canvas)"><div class="sub">TDEE</div><div class="med-num">${m.tdee}</div><div class="sub">maintenance</div></div>
-              <div class="vf-card" style="padding:12px;background:var(--vf-emerald-soft);border-color:rgba(16,185,129,.3)"><div style="font-size:11px;color:var(--vf-emerald-ink)">${p.goalType} Target</div><div class="med-num" style="color:var(--vf-emerald-ink)">${m.cal}</div><div style="font-size:11px;color:var(--vf-emerald-ink)">P ${m.pro} · C ${m.carb} · F ${m.fat} · Fib ${m.fiber}</div></div>
+              <div class="vf-card" style="padding:12px;background:var(--vf-emerald-soft);border-color:rgba(16,185,129,.3)"><div style="font-size:11px;color:var(--vf-emerald-ink)">Suggested Water</div><div class="med-num" style="color:var(--vf-emerald-ink)">${(m.water / 1000).toFixed(2)}L</div><div style="font-size:11px;color:var(--vf-emerald-ink)">${m.water} ml/day</div></div>
             </div>
           </div>
           <div class="vf-card stack-sm">
-            <h2 class="h2">Daily Targets</h2>
-            <div class="grid-4">${[['calories', 'Calories'], ['protein', 'Protein (g)'], ['carbs', 'Carbs (g)'], ['fat', 'Fat (g)'], ['fiber', 'Fiber (g)'], ['waterMl', 'Water (ml)']].map(([k, l]) => `<label class="field">${l}<input data-tgt="${k}" inputmode="decimal" value="${p.targets[k]}" class="vf-input tabular-nums" /></label>`).join('')}</div>
+            <h2 class="h2">Daily Water Target</h2>
+            <div style="max-width:260px"><label class="field">Water (ml)<input data-tgt="waterMl" inputmode="numeric" value="${p.targets.waterMl}" class="vf-input tabular-nums" /></label></div>
           </div>
           <div class="vf-card stack-sm">
             <h2 class="h2">Theme &amp; Privacy</h2>
@@ -1827,248 +1312,6 @@
         </div>`;
       }
 
-      function renderSavedListHtml() {
-        const filt = state.savedFoods.filter((f) => f.name.toLowerCase().includes(savedSearch.trim().toLowerCase()));
-        if (!filt.length) return `<div class="vf-card" style="text-align:center;border-style:dashed;color:var(--vf-text-m);font-size:12px">No saved foods yet. Add your favorites or save items from the Indian Food DB.</div>`;
-        return filt.map((f) => `<div class="vf-card stack-sm" style="background:var(--vf-canvas);padding:12px">
-          <div class="between-top"><div><strong>${esc(f.name)}</strong><div class="sub tabular-nums">${esc(f.serving)} · ${f.calories} kcal · P ${f.protein} · C ${f.carbs} · F ${f.fat} · <span style="color:var(--vf-teal-ink)">Fib ${round1(f.fiber || 0)}</span></div></div><span class="row" style="gap:2px"><button data-act="edit-saved" data-id="${f.id}" class="icon-btn" style="width:30px;height:30px">${ic('edit', 13)}</button><button data-act="del-saved" data-id="${f.id}" class="icon-btn" style="width:30px;height:30px;color:var(--vf-rose)">${ic('trash', 13)}</button></span></div>
-          <div class="row"><button data-act="log-saved" data-id="${f.id}" class="vf-btn vf-btn-sm vf-btn-primary">1-Tap → ${savedMeal}</button><button data-act="scale-saved-open" data-id="${f.id}" class="vf-btn vf-btn-sm vf-btn-muted">Scale Qty</button></div>
-        </div>`).join('');
-      }
-
-      const fmtQty = (n) => (Math.round(Number(n) * 100) / 100).toString();
-      const getBase100Unit = (item) => {
-        if (!item || !item.serving) return null;
-        if (/^100\s*ml\b/i.test(item.serving.trim())) return 'ml';
-        if (/^100\s*g\b/i.test(item.serving.trim())) return 'g';
-        return null;
-      };
-      const getPerPieceGrams = (item) => {
-        const id = item.id || '';
-        const nm = (item.name || '').toLowerCase();
-        if (id.includes('almond') || nm.includes('almond')) return 1.2;
-        if (id.includes('walnut') || nm.includes('walnut')) return 3.5;
-        if (id.includes('cashew') || nm.includes('cashew')) return 1.5;
-        if (id.includes('pistachio') || nm.includes('pistachio')) return 0.7;
-        if (id.includes('date') || nm.includes('dates')) return 8;
-        if (id.includes('anjeer') || nm.includes('fig')) return 15;
-        if (id.includes('apricot') || nm.includes('khubani')) return 8;
-        if (id.includes('prune')) return 10;
-        if (id.includes('makhana') || nm.includes('makhana')) return 0.5;
-        return null;
-      };
-      const getUnitOptions = (item) => {
-        if (!item) return [{ key: 'serving', label: 'Serving', short: 'serving', factor: 1, defaultQty: 1, chips: [0.5, 1, 1.5, 2, 3] }];
-        const s = String(item.serving || '1 serving').trim();
-        const nm = String(item.name || '').toLowerCase();
-        const id = String(item.id || '').toLowerCase();
-        const opts = [];
-        const add = (o) => { if (o && o.factor > 0 && Number.isFinite(o.factor) && !opts.some((x) => x.key === o.key)) opts.push(o); };
-
-        // Extract base leading g/ml like "100g raw", "50g dry", "30g handful", "100ml"
-        const leadW = s.match(/^(\d+(?:\.\d+)?)\s*(g|ml)\b/i);
-        // Extract parenthetical weight like "(~12g)", "(150g)", "(250ml)"
-        const parenW = s.match(/\(\s*~?(\d+(?:\.\d+)?)\s*(g|ml)\b[^)]*\)/i);
-
-        if (leadW) {
-          const baseAmt = Math.max(1, Number(leadW[1]));
-          const wUnit = leadW[2].toLowerCase();
-          const isSmall = baseAmt <= 35 || /seed|badam|almond|walnut|cashew|pista|date|raisin|oil|ghee|butter|honey|jaggery|sugar|pb|peanut/.test(nm + ' ' + id);
-          // For dry nuts/fruits, offer single piece FIRST if known
-          const pcG = wUnit === 'g' ? getPerPieceGrams(item) : null;
-          if (pcG) {
-            add({ key: 'piece', label: `Piece (${pcG}g)`, short: 'pc', unitG: pcG, factor: pcG / baseAmt, defaultQty: 1, chips: [1, 2, 5, 10, 15, 20] });
-          }
-          add({
-            key: wUnit,
-            label: wUnit === 'ml' ? 'ml' : 'Gram (g)',
-            short: wUnit,
-            factor: 1 / baseAmt,
-            defaultQty: baseAmt,
-            chips: wUnit === 'ml' ? [50, 100, 150, 200, 250, 500] : (isSmall ? [10, 15, 20, 30, 50, 100] : [25, 50, 75, 100, 150, 200]),
-          });
-          if (wUnit === 'g') {
-            if (/dalia|rice|atta|besan|sooji|rava|bajra|jowar|ragi|makki|maida|sattu|quinoa|dal\b|rajma|chana|urad|moong|masoor|lobiya|sabudana|vermicelli/.test(nm) && !/oil|ghee|milk/.test(nm)) {
-              add({ key: 'katori', label: 'Katori (~80g dry)', short: 'katori', unitG: 80, factor: 80 / baseAmt, defaultQty: 1, chips: [0.5, 1, 1.5, 2, 3] });
-              add({ key: 'tbsp', label: 'Tbsp (~12g)', short: 'tbsp', unitG: 12, factor: 12 / baseAmt, defaultQty: 1, chips: [1, 2, 3, 4, 5] });
-            } else if (/oats|poha|soya|makhana|cornflakes|muesli/.test(nm)) {
-              add({ key: 'katori', label: 'Katori (~40g)', short: 'katori', unitG: 40, factor: 40 / baseAmt, defaultQty: 1, chips: [0.5, 1, 1.5, 2, 3] });
-            } else if (/oil|ghee|butter|honey|peanut butter|chia|flax|seed|isabgol|jaggery|sugar/.test(nm)) {
-              add({ key: 'tsp', label: 'Tsp (~5g)', short: 'tsp', unitG: 5, factor: 5 / baseAmt, defaultQty: 1, chips: [1, 2, 3, 4] });
-              add({ key: 'tbsp', label: 'Tbsp (~15g)', short: 'tbsp', unitG: 15, factor: 15 / baseAmt, defaultQty: 1, chips: [1, 2, 3, 4] });
-            } else if (/curd|dahi|yogurt/.test(nm)) {
-              add({ key: 'katori', label: 'Katori (150g)', short: 'katori', unitG: 150, factor: 150 / baseAmt, defaultQty: 1, chips: [0.5, 1, 1.5, 2] });
-            } else if (/tomato|onion|potato|cucumber|carrot|beetroot|bhindi|lauki|tori|karela|baingan|broccoli|cabbage|cauliflower|capsicum|mushroom|spinach|radish|turnip|pumpkin/.test(nm)) {
-              add({ key: 'piece', label: '1 med (~100g)', short: 'pc', unitG: 100, factor: 100 / baseAmt, defaultQty: 1, chips: [0.5, 1, 1.5, 2, 3] });
-            }
-          } else if (wUnit === 'ml') {
-            if (/oil/.test(nm)) {
-              add({ key: 'tsp', label: 'Tsp (5ml)', short: 'tsp', unitG: 5, factor: 5 / baseAmt, defaultQty: 1, chips: [1, 2, 3, 4] });
-              add({ key: 'tbsp', label: 'Tbsp (15ml)', short: 'tbsp', unitG: 15, factor: 15 / baseAmt, defaultQty: 1, chips: [1, 2, 3, 4] });
-            } else {
-              add({ key: 'cup', label: 'Cup (150ml)', short: 'cup', unitG: 150, factor: 150 / baseAmt, defaultQty: 1, chips: [0.5, 1, 1.5, 2] });
-              add({ key: 'glass', label: 'Glass (250ml)', short: 'glass', unitG: 250, factor: 250 / baseAmt, defaultQty: 1, chips: [0.5, 1, 1.5, 2] });
-            }
-          }
-          return opts;
-        }
-
-        // Household serving parsing (Piece / Katori / Bowl / Glass / Cup / Plate / Scoop / Tbsp / Tsp / Slice)
-        const leadH = s.match(/^(\d+(?:\.\d+)?)\s*(pcs?|pieces?|halves|slices?|medium|small|large|katori|bowl|plate|glass|cup|tbsp|tsp|scoop|eggs?|idli|dosa|chilla|paratha|roti|roll|pav|samosa|cob|tender|serving)\b/i);
-        const leadCount = leadH ? Math.max(0.5, Number(leadH[1])) : 1;
-        const rawUnit = leadH ? leadH[2].toLowerCase() : 'serving';
-        const isLiquid = /ml\b/i.test(s) || /glass|cup|milk|tea|chai|coffee|juice|lassi|chaas|water|soup|nimbu|sattu/.test(nm + ' ' + s.toLowerCase());
-        const wUnit = parenW ? parenW[2].toLowerCase() : (isLiquid ? 'ml' : 'g');
-        const totalW = parenW ? Number(parenW[1]) : (
-          /katori/.test(rawUnit) ? 150 :
-          /bowl/.test(rawUnit) ? 250 :
-          /glass/.test(rawUnit) ? 250 :
-          /cup/.test(rawUnit) ? 150 :
-          /plate/.test(rawUnit) ? 220 :
-          /tbsp/.test(rawUnit) ? 15 :
-          /tsp/.test(rawUnit) ? 5 :
-          /scoop/.test(rawUnit) ? 30 :
-          /egg white/.test(nm) ? 33 * leadCount :
-          /egg/.test(nm) && /egg|medium|large/.test(rawUnit) ? 50 * leadCount :
-          /roti|chapati|phulka/.test(nm) ? 35 * leadCount :
-          null
-        );
-
-        const normKey =
-          /^(pcs?|pieces?|halves|medium|small|large|eggs?|idli|dosa|chilla|paratha|roti|roll|pav|samosa|cob|tender)$/.test(rawUnit) ? 'piece'
-          : /^slices?$/.test(rawUnit) ? 'slice'
-          : rawUnit;
-
-        const perUnitW = totalW ? Math.round((totalW / leadCount) * 10) / 10 : null;
-        const baseLabelMap = {
-          piece: /halves/.test(rawUnit) ? 'Half' : 'Piece',
-          slice: 'Slice',
-          katori: 'Katori',
-          bowl: 'Bowl',
-          plate: 'Plate',
-          glass: 'Glass',
-          cup: 'Cup',
-          tbsp: 'Tbsp',
-          tsp: 'Tsp',
-          scoop: 'Scoop',
-          serving: 'Serving',
-        };
-        const niceName = baseLabelMap[normKey] || 'Serving';
-        const shortName = normKey === 'piece' ? (/halves/.test(rawUnit) ? 'half' : 'pc') : normKey;
-        const chipsForPrimary =
-          (normKey === 'piece' && leadCount >= 5) ? [1, 2, 5, 10, 15, 20] :
-          (normKey === 'piece' || normKey === 'slice') ? [1, 2, 3, 4, 5, 6] :
-          (normKey === 'tbsp' || normKey === 'tsp' || normKey === 'scoop') ? [0.5, 1, 1.5, 2, 3, 4] :
-          [0.5, 1, 1.5, 2, 2.5, 3];
-
-        // Primary unit (always 1 single piece/katori/bowl/cup/glass/etc.!)
-        add({
-          key: normKey,
-          label: perUnitW ? `${niceName} (${perUnitW}${wUnit})` : niceName,
-          short: shortName,
-          unitG: perUnitW,
-          unitSuffix: wUnit,
-          factor: 1 / leadCount,
-          defaultQty: 1,
-          chips: chipsForPrimary,
-        });
-
-        // Cross-unit conversions for Indian kitchen convenience!
-        if (normKey === 'bowl' && totalW && totalW >= 180) {
-          add({ key: 'katori', label: 'Katori (150g)', short: 'katori', unitG: 150, unitSuffix: 'g', factor: 150 / totalW, defaultQty: 1, chips: [0.5, 1, 1.5, 2, 3] });
-        } else if (normKey === 'katori' && totalW) {
-          add({ key: 'bowl', label: 'Bowl (250g)', short: 'bowl', unitG: 250, unitSuffix: 'g', factor: 250 / totalW, defaultQty: 1, chips: [0.5, 1, 1.5, 2] });
-        } else if (normKey === 'glass' && totalW) {
-          add({ key: 'cup', label: 'Cup (150ml)', short: 'cup', unitG: 150, unitSuffix: 'ml', factor: 150 / totalW, defaultQty: 1, chips: [0.5, 1, 1.5, 2, 3] });
-        } else if (normKey === 'tbsp' && totalW) {
-          add({ key: 'tsp', label: `Tsp (${Math.round(totalW / 3)}g)`, short: 'tsp', unitG: Math.round(totalW / 3), unitSuffix: 'g', factor: 1 / (leadCount * 3), defaultQty: 1, chips: [1, 2, 3, 4] });
-        } else if (normKey === 'tsp' && totalW) {
-          add({ key: 'tbsp', label: `Tbsp (${totalW * 3}g)`, short: 'tbsp', unitG: totalW * 3, unitSuffix: 'g', factor: 3 / leadCount, defaultQty: 1, chips: [0.5, 1, 1.5, 2, 3] });
-        }
-
-        // Always add Gram (g) or ml option whenever we know the weight!
-        if (totalW && totalW > 0) {
-          const smallWeight = totalW <= 35;
-          add({
-            key: wUnit,
-            label: wUnit === 'ml' ? 'ml' : 'Gram (g)',
-            short: wUnit,
-            factor: 1 / totalW,
-            defaultQty: Math.round(totalW),
-            chips: wUnit === 'ml'
-              ? [50, 100, 150, 200, 250, 500]
-              : smallWeight ? [5, 10, 15, 25, 30, 50] : [50, 100, 150, 200, 250, 300],
-          });
-        }
-        return opts;
-      };
-      const getUnitObj = (item, unitKey) => {
-        const opts = getUnitOptions(item);
-        return opts.find((o) => o.key === unitKey) || opts[0];
-      };
-      const formatUnitServing = (item, uObj, qty) => {
-        const qStr = fmtQty(qty);
-        if (uObj.key === 'g' || uObj.key === 'ml') {
-          return `${qStr}${uObj.key}${item.isRaw ? ' raw' : ''}`;
-        }
-        const plural = (uObj.short === 'pc' && qty !== 1) ? 'pcs' : (uObj.short === 'half' && qty !== 1) ? 'halves' : uObj.short;
-        if (uObj.unitG) {
-          const totG = round1(uObj.unitG * qty);
-          return `${qStr} ${plural} (${totG}${uObj.unitSuffix || 'g'})`;
-        }
-        return `${qStr} ${plural}`;
-      };
-
-      function renderIndianListHtml() {
-        const tokens = indianSearch.trim().toLowerCase().split(/\s+/).filter(Boolean);
-        const filt = INDIAN_FOOD_DB.filter((f) => {
-          if (indianCat !== 'All' && f.cat !== indianCat) return false;
-          if (indianDietType !== 'all' && f.type !== indianDietType) return false;
-          if (indianTag === 'hp' && f.protein < 12) return false;
-          if (indianTag === 'hf' && f.fiber < 5) return false;
-          if (indianTag === 'lowcal' && f.calories > 150) return false;
-          if (indianTag === 'raw' && !f.isRaw) return false;
-          if (!tokens.length) return true;
-          const hay = (f.name + ' ' + f.cat + ' ' + f.serving).toLowerCase();
-          return tokens.every((tk) => hay.includes(tk));
-        });
-        if (tokens.length) {
-          const lead = tokens[0];
-          filt.sort((a, b) => {
-            const ap = a.name.toLowerCase().startsWith(lead) ? 0 : 1;
-            const bp = b.name.toLowerCase().startsWith(lead) ? 0 : 1;
-            return ap !== bp ? ap - bp : a.name.localeCompare(b.name);
-          });
-        }
-        const countBar = `<div class="between" style="font-size:11px;color:var(--vf-text-m);padding:2px 2px"><span>Showing <strong style="color:var(--vf-text)">${filt.length}</strong> of ${INDIAN_FOOD_DB.length} foods</span><span>HealthifyMe-ref portions</span></div>`;
-        if (!filt.length) return countBar + `<div class="vf-card" style="text-align:center;border-style:dashed;color:var(--vf-text-m);font-size:12px">No matching foods for "${esc(indianSearch)}". Clear filters or switch category to All.</div>`;
-        return countBar + filt.map((f) => {
-          const badges = [];
-          if (f.isRaw) badges.push('<span class="vf-pill" style="font-size:9px;background:var(--vf-amber-soft);color:var(--vf-amber-ink);font-weight:700">RAW</span>');
-          if (f.protein >= 12) badges.push('<span class="vf-pill" style="font-size:9px;background:var(--vf-indigo-soft);color:var(--vf-indigo-ink);font-weight:700">HP</span>');
-          if (f.fiber >= 5) badges.push('<span class="vf-pill" style="font-size:9px;background:var(--vf-teal-soft);color:var(--vf-teal-ink);font-weight:700">HF</span>');
-          return `<div class="vf-card stack-sm" style="background:var(--vf-canvas);padding:11px 12px">
-          <div class="between-top">
-            <div style="min-width:0">
-              <div class="row" style="gap:6px;flex-wrap:wrap"><span class="diet-dot ${f.type}" title="${f.type}"></span><strong style="font-size:13px">${esc(f.name)}</strong>${badges.join('')}</div>
-              <div class="sub tabular-nums" style="margin-top:3px">${esc(f.serving)} · <strong>${f.calories} kcal</strong></div>
-              <div class="row tabular-nums" style="gap:8px;font-size:11px;margin-top:4px">
-                <span style="color:var(--vf-indigo);font-weight:600">P ${f.protein}g</span>
-                <span style="color:var(--vf-amber-ink);font-weight:600">C ${f.carbs}g</span>
-                <span style="color:var(--vf-emerald-ink);font-weight:600">F ${f.fat}g</span>
-                <span style="color:var(--vf-teal-ink);font-weight:600">Fib ${f.fiber}g</span>
-              </div>
-            </div>
-            <span class="vf-pill" style="font-size:10px">${esc(f.cat)}</span>
-          </div>
-          <div class="row" style="gap:6px">
-            <button data-act="log-indian" data-id="${f.id}" class="vf-btn vf-btn-sm vf-btn-primary">1-Tap → ${indianMeal}</button>
-            <button data-act="scale-indian-open" data-id="${f.id}" class="vf-btn vf-btn-sm vf-btn-muted">${f.isRaw ? 'Weigh / Qty' : 'Qty / Units'}</button>
-          </div>
-        </div>`;
-        }).join('');
-      }
-
       function renderModals() {
         let out = '';
         if (routineModal) {
@@ -2094,20 +1337,6 @@
             </form>
             <div class="row">${QUICK_EXERCISES.map((q) => `<button type="button" data-act="rt-quick-ex" data-val="${esc(q.name)}" data-mode="${q.mode}" class="chip-sm">${esc(q.name)}${q.mode === 'timer' ? ' · ⏱' : ''}</button>`).join('')}</div>
             <div class="row" style="justify-content:flex-end;padding-top:6px"><button type="button" data-act="close-modals" class="vf-btn vf-btn-muted">Cancel</button><button type="button" data-act="save-routine" class="vf-btn vf-btn-primary">Save Routine</button></div>
-          </div></div>`;
-        }
-        if (mealModal) {
-          const e = mealModal.entry || {};
-          out += `<div class="vf-overlay" data-overlay="meal"><div class="vf-modal stack-sm">
-            <div class="between"><h3 class="h2">${mealModal.mode === 'edit' ? 'Edit Food' : 'Add Food Entry'}</h3><div class="row" style="gap:6px">${mealModal.mode === 'add' ? `<button type="button" data-act="open-indian-db" data-meal="${mealModal.meal}" class="vf-btn vf-btn-sm vf-btn-muted">${ic('search', 12)} Indian DB</button>` : ''}<button data-act="close-modals" class="icon-btn">${ic('x')}</button></div></div>
-            <form data-form="meal-modal" class="stack-sm">
-              <div class="grid-2"><label class="field">Date<input name="date" type="date" value="${esc(mealModal.date)}" ${mealModal.mode === 'edit' ? 'disabled' : ''} class="vf-input" required /></label><label class="field">Meal<select name="meal" class="vf-input">${MEAL_TYPES.map((m) => `<option ${m === mealModal.meal ? 'selected' : ''}>${m}</option>`).join('')}</select></label></div>
-              <div class="grid-2"><label class="field">Food Name<input name="name" value="${esc(e.name || '')}" placeholder="e.g. Dal Rice" class="vf-input" required /></label><label class="field">Serving<input name="serving" value="${esc(e.serving || '')}" placeholder="1 katori / 250g" class="vf-input" /></label></div>
-              <div class="grid-5"><label class="field">Kcal<input name="calories" inputmode="numeric" value="${e.calories ?? ''}" class="vf-input tabular-nums" required /></label><label class="field">P (g)<input name="protein" inputmode="decimal" value="${e.protein ?? ''}" class="vf-input tabular-nums" required /></label><label class="field">C (g)<input name="carbs" inputmode="decimal" value="${e.carbs ?? ''}" class="vf-input tabular-nums" /></label><label class="field">F (g)<input name="fat" inputmode="decimal" value="${e.fat ?? ''}" class="vf-input tabular-nums" /></label><label class="field" style="color:var(--vf-teal-ink)">Fib (g)<input name="fiber" inputmode="decimal" value="${e.fiber ?? ''}" class="vf-input tabular-nums" placeholder="0" /></label></div>
-              <label class="field">Notes (optional)<input name="notes" value="${esc(e.notes || '')}" class="vf-input" /></label>
-              ${mealModal.mode === 'add' ? `<label class="row" style="font-size:12px;cursor:pointer"><input type="checkbox" name="saveLib" /> Save to Saved Foods Library</label>` : ''}
-              <div class="row" style="justify-content:flex-end"><button type="button" data-act="close-modals" class="vf-btn vf-btn-muted">Cancel</button><button type="submit" class="vf-btn vf-btn-primary">Save</button></div>
-            </form>
           </div></div>`;
         }
         if (weightModal) {
@@ -2175,78 +1404,6 @@
             </form>
           </div></div>`;
         }
-        if (savedDrawerOpen) {
-          out += `<div class="vf-drawer-wrap" data-overlay="saved"><div class="vf-drawer-right stack-sm">
-            <div class="between-top"><div><h3 class="h2">Saved Foods Library</h3><p class="sub">Edits never modify past logs.</p></div><button data-act="close-saved" class="icon-btn">${ic('x')}</button></div>
-            <div class="row"><input data-inp="saved-search" value="${esc(savedSearch)}" placeholder="Search saved foods..." class="vf-input" style="flex:1" /><button data-act="new-saved" class="vf-btn vf-btn-sm vf-btn-primary">+ New</button></div>
-            <div class="row">${MEAL_TYPES.map((m) => `<button data-act="saved-meal" data-val="${m}" class="chip ${savedMeal === m ? 'on' : ''}">${m}</button>`).join('')}</div>
-            ${editSavedItem ? `<form data-form="save-lib-item" class="vf-card stack-sm" style="background:var(--vf-canvas);border-color:var(--vf-emerald)">
-              <strong style="font-size:12px">${editSavedItem === 'new' ? 'Create Saved Food' : 'Edit Saved Food'}</strong>
-              <div class="grid-2"><input name="name" value="${esc(editSavedItem.name || '')}" placeholder="Name" class="vf-input" required /><input name="serving" value="${esc(editSavedItem.serving || '')}" placeholder="Serving" class="vf-input" /></div>
-              <div class="grid-5"><input name="calories" inputmode="numeric" value="${editSavedItem.calories ?? ''}" placeholder="Kcal" class="vf-input tabular-nums" required /><input name="protein" inputmode="decimal" value="${editSavedItem.protein ?? ''}" placeholder="P" class="vf-input tabular-nums" required /><input name="carbs" inputmode="decimal" value="${editSavedItem.carbs ?? ''}" placeholder="C" class="vf-input tabular-nums" /><input name="fat" inputmode="decimal" value="${editSavedItem.fat ?? ''}" placeholder="F" class="vf-input tabular-nums" /><input name="fiber" inputmode="decimal" value="${editSavedItem.fiber ?? ''}" placeholder="Fib" class="vf-input tabular-nums" /></div>
-              <div class="row" style="justify-content:flex-end"><button type="button" data-act="cancel-saved-edit" class="vf-btn vf-btn-sm vf-btn-muted">Cancel</button><button type="submit" class="vf-btn vf-btn-sm vf-btn-primary">Save</button></div>
-            </form>` : ''}
-            ${scalingItem ? `<form data-form="scale-saved" class="vf-card stack-sm" style="background:var(--vf-indigo-soft)">
-              <strong style="font-size:12px">Scale "${esc(scalingItem.name)}" → ${savedMeal}</strong>
-              <label class="field">Quantity multiplier<input name="qty" data-inp="scale-qty" inputmode="decimal" value="1" class="vf-input tabular-nums" /></label>
-              <div class="grid-5">
-                <label class="field">Kcal<input name="calories" data-scale-field="calories" inputmode="numeric" value="${scalingItem.calories}" class="vf-input tabular-nums" /></label>
-                <label class="field">P<input name="protein" data-scale-field="protein" inputmode="decimal" value="${scalingItem.protein}" class="vf-input tabular-nums" /></label>
-                <label class="field">C<input name="carbs" data-scale-field="carbs" inputmode="decimal" value="${scalingItem.carbs}" class="vf-input tabular-nums" /></label>
-                <label class="field">F<input name="fat" data-scale-field="fat" inputmode="decimal" value="${scalingItem.fat}" class="vf-input tabular-nums" /></label>
-                <label class="field" style="color:var(--vf-teal-ink)">Fib<input name="fiber" data-scale-field="fiber" inputmode="decimal" value="${round1(scalingItem.fiber || 0)}" class="vf-input tabular-nums" /></label>
-              </div>
-              <div class="row" style="justify-content:flex-end"><button type="button" data-act="cancel-scale" class="vf-btn vf-btn-sm vf-btn-muted">Cancel</button><button type="submit" class="vf-btn vf-btn-sm vf-btn-primary">Log to ${savedMeal}</button></div>
-            </form>` : ''}
-            <div id="saved-list" class="stack-sm">${renderSavedListHtml()}</div>
-          </div></div>`;
-        }
-        if (indianDrawerOpen) {
-          out += `<div class="vf-drawer-wrap" data-overlay="indian"><div class="vf-drawer-right stack-sm">
-            <div class="between-top">
-              <div><h3 class="h2">Indian Food DB (${INDIAN_FOOD_DB.length})</h3><p class="sub">North &amp; pan-Indian · HealthifyMe-ref portions + Fiber</p></div>
-              <button data-act="close-indian" class="icon-btn">${ic('x')}</button>
-            </div>
-            <input data-inp="indian-search" value="${esc(indianSearch)}" placeholder="Search dalia, tomato, chicken, dal, atta (raw/cooked)..." class="vf-input" />
-            <div class="stack-sm" style="gap:6px">
-              <div class="between" style="font-size:11px;color:var(--vf-text-m)"><strong style="text-transform:uppercase;letter-spacing:.03em">Log to Meal</strong></div>
-              <div class="row" style="gap:6px">${MEAL_TYPES.map((m) => `<button data-act="indian-meal" data-val="${m}" class="chip ${indianMeal === m ? 'on' : ''}">${m}</button>`).join('')}</div>
-              <div class="row" style="gap:6px">${[['all', 'All'], ['veg', 'Veg'], ['egg', 'Egg'], ['nonveg', 'Non-Veg']].map(([v, l]) => `<button data-act="indian-type" data-val="${v}" class="chip-sm" style="${indianDietType === v ? 'background:var(--vf-indigo-soft);color:var(--vf-indigo-ink);border-color:rgba(99,102,241,0.35);font-weight:600' : ''}">${l}</button>`).join('')}</div>
-              <div class="row" style="gap:6px">${[['all', 'All'], ['raw', 'Raw / Dry'], ['hp', 'High Protein (12g+)'], ['hf', 'High Fiber (5g+)'], ['lowcal', 'Low Cal (≤150)']].map(([v, l]) => `<button data-act="indian-tag" data-val="${v}" class="chip-sm" style="${indianTag === v ? 'background:var(--vf-teal-soft);color:var(--vf-teal-ink);border-color:rgba(20,184,166,0.4);font-weight:600' : ''}">${l}</button>`).join('')}</div>
-              <div class="cat-scroll">${INDIAN_FOOD_CATS.map((c) => `<button data-act="indian-cat" data-val="${esc(c)}" class="chip ${indianCat === c ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>
-            </div>
-            ${indianScaleItem ? (() => {
-              const uOpts = getUnitOptions(indianScaleItem);
-              const uObj = getUnitObj(indianScaleItem, indianScaleUnit);
-              const qVal = Number.isFinite(Number(indianScaleQty)) ? Number(indianScaleQty) : uObj.defaultQty;
-              const fac = uObj.factor * qVal;
-              return `<form data-form="scale-indian" class="vf-card stack-sm" style="background:var(--vf-teal-soft);border-color:rgba(20,184,166,0.38)">
-                <div class="between"><strong style="font-size:12px">${esc(indianScaleItem.name)} → ${indianMeal}</strong><button type="button" data-act="cancel-indian-scale" class="icon-btn" style="width:28px;height:28px">${ic('x', 13)}</button></div>
-                <div class="sub">Base: ${esc(indianScaleItem.serving)} · Choose unit &amp; qty below</div>
-                <div class="stack-sm" style="gap:5px">
-                  <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--vf-text-m)">Measure In</div>
-                  <div class="row" style="gap:6px">${uOpts.map((u) => `<button type="button" data-act="indian-unit" data-val="${u.key}" class="chip ${uObj.key === u.key ? 'on' : ''}" style="min-height:32px;padding:4px 10px;font-size:11px;font-weight:600">${esc(u.label)}</button>`).join('')}</div>
-                </div>
-                <div class="stack-sm" style="gap:5px">
-                  <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--vf-text-m)">Quick ${esc(uObj.key === 'g' || uObj.key === 'ml' ? uObj.label : uObj.short)}</div>
-                  <div class="row" style="gap:6px">${uObj.chips.map((c) => `<button type="button" data-act="indian-uqty-chip" data-val="${c}" class="chip-sm">${c}${uObj.key === 'g' || uObj.key === 'ml' ? uObj.key : ''}</button>`).join('')}</div>
-                </div>
-                <label class="field">Quantity (${esc(uObj.label)})<input name="uqty" data-inp="indian-scale-uqty" inputmode="decimal" value="${fmtQty(qVal)}" class="vf-input tabular-nums" /></label>
-                <div class="grid-5">
-                  <label class="field">Kcal<input name="calories" data-indian-scale-field="calories" inputmode="numeric" value="${Math.round(indianScaleItem.calories * fac)}" class="vf-input tabular-nums" /></label>
-                  <label class="field">P<input name="protein" data-indian-scale-field="protein" inputmode="decimal" value="${round1(indianScaleItem.protein * fac)}" class="vf-input tabular-nums" /></label>
-                  <label class="field">C<input name="carbs" data-indian-scale-field="carbs" inputmode="decimal" value="${round1(indianScaleItem.carbs * fac)}" class="vf-input tabular-nums" /></label>
-                  <label class="field">F<input name="fat" data-indian-scale-field="fat" inputmode="decimal" value="${round1(indianScaleItem.fat * fac)}" class="vf-input tabular-nums" /></label>
-                  <label class="field" style="color:var(--vf-teal-ink)">Fib<input name="fiber" data-indian-scale-field="fiber" inputmode="decimal" value="${round1(indianScaleItem.fiber * fac)}" class="vf-input tabular-nums" /></label>
-                </div>
-                <div class="sub tabular-nums" id="indian-serving-preview">Logging as: <strong>${esc(formatUnitServing(indianScaleItem, uObj, qVal))}</strong></div>
-                <label class="row" style="font-size:12px;cursor:pointer"><input type="checkbox" name="saveLib" /> Also save to my Saved Foods</label>
-                <div class="row" style="justify-content:flex-end"><button type="button" data-act="cancel-indian-scale" class="vf-btn vf-btn-sm vf-btn-muted">Cancel</button><button type="submit" class="vf-btn vf-btn-sm vf-btn-primary">Log to ${indianMeal}</button></div>
-              </form>`;
-            })() : ''}
-            <div id="indian-list" class="stack-sm">${renderIndianListHtml()}</div>
-          </div></div>`;
-        }
         if (pinModalOpen) {
           out += `<div class="vf-overlay" data-overlay="pin"><div class="vf-modal stack-sm" style="max-width:340px">
             <h3 class="h2">Set 4-Digit PIN</h3>
@@ -2280,7 +1437,6 @@
           return;
         }
         const main = activeTab === 'home' ? renderHome()
-          : activeTab === 'diet' ? renderDiet()
           : activeTab === 'workout' ? renderWorkout()
           : activeTab === 'progress' ? renderProgress()
           : activeTab === 'sobriety' ? renderSobriety()
@@ -2292,7 +1448,7 @@
           <div style="width:34px;height:34px;border-radius:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald);display:flex;align-items:center;justify-content:center">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M4.5 6.5L10.5 18.5L19.5 6.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="17.5" r="2.2" fill="#6366F1"/></svg>
           </div>
-          <div><div style="font-weight:700;font-size:15px">Vfit2027</div><div style="font-size:11px;color:var(--vf-text-m)">v11 · Piece/Katori/Gram</div></div>
+          <div><div style="font-weight:700;font-size:15px">Vfit2027</div><div style="font-size:11px;color:var(--vf-text-m)">v12 · Clean Edition</div></div>
         </div>`;
         const footer = `<div class="stack-sm" style="padding:12px;border-top:1px solid var(--vf-border)">
           <button data-act="toggle-blur" class="vf-btn vf-btn-sm ${state.settings.privacyBlurActive ? 'vf-btn-amber' : 'vf-btn-secondary'}" style="width:100%;justify-content:space-between"><span class="row" style="gap:6px">${ic(state.settings.privacyBlurActive ? 'eyeOff' : 'eye', 14)} Privacy Blur</span><span>${state.settings.privacyBlurActive ? 'ON' : 'OFF'}</span></button>
@@ -2302,16 +1458,16 @@
 
         root.innerHTML = `
           <aside class="vf-sidebar">${brand}<nav style="flex:1;padding:10px;overflow-y:auto" class="stack-sm">${navHtml}</nav>${footer}</aside>
-          ${drawerOpen ? `<div class="vf-drawer-wrap" data-overlay="drawer"><div class="vf-drawer-left"><div class="between" style="padding:12px 14px;border-bottom:1px solid var(--vf-border)"><strong>Vfit2027 v11</strong><button data-act="close-drawer" class="icon-btn">${ic('x')}</button></div><nav style="flex:1;padding:10px;overflow-y:auto">${navHtml}</nav>${footer}</div><div style="flex:1" data-act="close-drawer"></div></div>` : ''}
+          ${drawerOpen ? `<div class="vf-drawer-wrap" data-overlay="drawer"><div class="vf-drawer-left"><div class="between" style="padding:12px 14px;border-bottom:1px solid var(--vf-border)"><strong>Vfit2027 v12</strong><button data-act="close-drawer" class="icon-btn">${ic('x')}</button></div><nav style="flex:1;padding:10px;overflow-y:auto">${navHtml}</nav>${footer}</div><div style="flex:1" data-act="close-drawer"></div></div>` : ''}
           <div class="vf-main-col">
             <header class="vf-topbar">
-              <div class="row"><button data-act="open-drawer" class="icon-btn">${ic('menu', 20)}</button><strong>Vfit2027</strong><span class="vf-pill" style="font-size:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald-ink)">v11</span></div>
+              <div class="row"><button data-act="open-drawer" class="icon-btn">${ic('menu', 20)}</button><strong>Vfit2027</strong><span class="vf-pill" style="font-size:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald-ink)">v12</span></div>
               <button data-act="toggle-blur" class="vf-btn vf-btn-sm ${state.settings.privacyBlurActive ? 'vf-btn-amber' : 'vf-btn-secondary'}">${ic(state.settings.privacyBlurActive ? 'eyeOff' : 'eye', 14)} ${state.settings.privacyBlurActive ? 'Blurred' : 'Blur'}</button>
             </header>
             <main class="vf-main">${main}</main>
           </div>
           <nav class="vf-bottomnav">
-            ${[['home', 'Home', 'home'], ['diet', 'Diet', 'diet'], ['workout', 'Workout', 'workout'], ['progress', 'Progress', 'progress']].map(([id, l, i]) => `<button data-nav="${id}" style="color:${activeTab === id ? 'var(--vf-emerald)' : 'var(--vf-text-m)'}">${ic(i, 19)}<span>${l}</span></button>`).join('')}
+            ${[['home', 'Home', 'home'], ['workout', 'Workout', 'workout'], ['progress', 'Progress', 'progress'], ['sobriety', 'Sobriety', 'sobriety']].map(([id, l, i]) => `<button data-nav="${id}" style="color:${activeTab === id ? 'var(--vf-emerald)' : 'var(--vf-text-m)'}">${ic(i, 19)}<span>${l}</span></button>`).join('')}
             <button data-act="open-drawer" style="color:var(--vf-text-m)">${ic('menu', 19)}<span>More</span></button>
           </nav>
           ${renderModals()}
@@ -2319,7 +1475,7 @@
       }
 
       const closeAllModals = () => {
-        mealModal = weightModal = habitModal = urgeModal = expenseModal = measModal = routineModal = confirmModal = null;
+        weightModal = habitModal = urgeModal = expenseModal = measModal = routineModal = confirmModal = null;
         pinModalOpen = false;
       };
 
@@ -2340,18 +1496,14 @@
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-          if (mealModal || weightModal || habitModal || urgeModal || expenseModal || measModal || routineModal || confirmModal || pinModalOpen) { closeAllModals(); render(); }
-          else if (indianDrawerOpen) { indianDrawerOpen = false; indianScaleItem = null; render(); }
-          else if (savedDrawerOpen) { savedDrawerOpen = false; scalingItem = null; editSavedItem = null; render(); }
+          if (weightModal || habitModal || urgeModal || expenseModal || measModal || routineModal || confirmModal || pinModalOpen) { closeAllModals(); render(); }
           else if (drawerOpen) { drawerOpen = false; render(); }
         }
       });
 
       document.addEventListener('click', (e) => {
         if (e.target.dataset && e.target.dataset.overlay) {
-          if (e.target.dataset.overlay === 'saved') { savedDrawerOpen = false; scalingItem = null; editSavedItem = null; }
-          else if (e.target.dataset.overlay === 'indian') { indianDrawerOpen = false; indianScaleItem = null; }
-          else if (e.target.dataset.overlay === 'drawer') { drawerOpen = false; }
+          if (e.target.dataset.overlay === 'drawer') { drawerOpen = false; }
           else { closeAllModals(); }
           render(); return;
         }
@@ -2374,75 +1526,6 @@
         else if (act === 'water') { const amt = +el.dataset.amt, d = ensureDay(), evt = { id: uid('w'), amountMl: amt, createdAt: new Date().toISOString() }; d.waterMl += amt; d.waterEvents.push(evt); persist(); render(); toast(`+${amt} ml logged`, 'info', () => { d.waterMl = Math.max(0, d.waterMl - amt); d.waterEvents = d.waterEvents.filter((x) => x.id !== evt.id); persist(); }); }
         else if (act === 'water-undo') { const d = ensureDay(); if (d.waterEvents.length) { const p = d.waterEvents.pop(); d.waterMl = Math.max(0, d.waterMl - p.amountMl); persist(); render(); toast(`Undid ${p.amountMl} ml`, 'info'); } }
         else if (act === 'open-weight') { weightModal = { date: selectedDate }; render(); }
-        else if (act === 'open-add-meal') { mealModal = { mode: 'add', meal: el.dataset.meal || 'Breakfast', date: selectedDate }; render(); }
-        else if (act === 'edit-meal') { const en = ensureDay().meals.find((m) => m.id === el.dataset.id); if (en) { mealModal = { mode: 'edit', meal: en.meal, date: selectedDate, entry: en }; render(); } }
-        else if (act === 'del-meal') { const d = ensureDay(), rem = d.meals.find((m) => m.id === el.dataset.id); if (!rem) return; d.meals = d.meals.filter((m) => m.id !== rem.id); persist(); render(); toast(`Removed "${rem.name}"`, 'danger', () => { d.meals.push(rem); persist(); }); }
-        else if (act === 'copy-yesterday') {
-          const yKey = shiftDate(selectedDate, -1), yLog = state.dailyLogs[yKey];
-          if (!yLog || !yLog.meals.length) { toast(`No meals on ${yKey}`, 'warning'); return; }
-          const d = ensureDay(), dup = d.copyYesterdayDatesUsed.includes(yKey);
-          const cloned = yLog.meals.map((m) => ({ ...m, id: uid('m'), createdAt: new Date().toISOString() }));
-          const ids = new Set(cloned.map((c) => c.id));
-          d.meals.push(...cloned); if (!dup) d.copyYesterdayDatesUsed.push(yKey); persist(); render();
-          toast(dup ? `Copied ${cloned.length} meals again (duplicate)` : `Copied ${cloned.length} meals from ${yKey}`, dup ? 'warning' : 'success', () => { d.meals = d.meals.filter((m) => !ids.has(m.id)); persist(); });
-        }
-        else if (act === 'open-saved') { savedDrawerOpen = true; render(); }
-        else if (act === 'close-saved') { savedDrawerOpen = false; scalingItem = null; editSavedItem = null; render(); }
-        else if (act === 'saved-meal') { savedMeal = el.dataset.val; render(); }
-        else if (act === 'new-saved') { editSavedItem = 'new'; render(); }
-        else if (act === 'edit-saved') { editSavedItem = state.savedFoods.find((f) => f.id === el.dataset.id); render(); }
-        else if (act === 'cancel-saved-edit') { editSavedItem = null; render(); }
-        else if (act === 'del-saved') { const f = state.savedFoods.find((x) => x.id === el.dataset.id); if (!f) return; state.savedFoods = state.savedFoods.filter((x) => x.id !== f.id); persist(); render(); toast(`Deleted "${f.name}"`, 'danger', () => { state.savedFoods.unshift(f); persist(); }); }
-        else if (act === 'log-saved') { const f = state.savedFoods.find((x) => x.id === el.dataset.id); if (!f) return; const d = ensureDay(), en = { id: uid('m'), meal: savedMeal, name: f.name, serving: f.serving, calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat, fiber: round1(f.fiber || 0), sourceSavedFoodId: f.id, createdAt: new Date().toISOString() }; d.meals.push(en); persist(); render(); toast(`Logged "${f.name}" to ${savedMeal}`, 'success', () => { d.meals = d.meals.filter((m) => m.id !== en.id); persist(); }); }
-        else if (act === 'scale-saved-open') { scalingItem = state.savedFoods.find((x) => x.id === el.dataset.id); render(); }
-        else if (act === 'cancel-scale') { scalingItem = null; render(); }
-        else if (act === 'open-indian-db') { if (el.dataset.meal) indianMeal = el.dataset.meal; mealModal = null; indianDrawerOpen = true; indianScaleItem = null; render(); }
-        else if (act === 'close-indian') { indianDrawerOpen = false; indianScaleItem = null; render(); }
-        else if (act === 'indian-meal') { indianMeal = el.dataset.val; render(); }
-        else if (act === 'indian-cat') { indianCat = el.dataset.val; render(); }
-        else if (act === 'indian-type') { indianDietType = el.dataset.val; render(); }
-        else if (act === 'indian-tag') { indianTag = el.dataset.val; render(); }
-        else if (act === 'log-indian') {
-          const f = INDIAN_FOOD_DB.find((x) => x.id === el.dataset.id); if (!f) return;
-          const d = ensureDay();
-          const en = { id: uid('m'), meal: indianMeal, name: f.name, serving: f.serving, calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat, fiber: f.fiber, sourceIndianFoodId: f.id, createdAt: new Date().toISOString() };
-          d.meals.push(en); persist(); render();
-          toast(`Added "${f.name}" to ${indianMeal}`, 'success', () => { d.meals = d.meals.filter((m) => m.id !== en.id); persist(); });
-        }
-        else if (act === 'scale-indian-open') {
-          indianScaleItem = INDIAN_FOOD_DB.find((x) => x.id === el.dataset.id) || null;
-          if (indianScaleItem) { const u0 = getUnitOptions(indianScaleItem)[0]; indianScaleUnit = u0.key; indianScaleQty = u0.defaultQty; }
-          render();
-        }
-        else if (act === 'cancel-indian-scale') { indianScaleItem = null; indianScaleUnit = null; indianScaleQty = 1; render(); }
-        else if (act === 'indian-unit' && indianScaleItem) {
-          const prevObj = getUnitObj(indianScaleItem, indianScaleUnit);
-          const nextObj = getUnitObj(indianScaleItem, el.dataset.val);
-          // Smartly preserve equivalent physical quantity when switching between e.g. 10 almonds <-> 12g or 1 bowl <-> 250g!
-          const curFactor = prevObj.factor * (Number(indianScaleQty) || prevObj.defaultQty);
-          indianScaleUnit = nextObj.key;
-          const converted = curFactor / nextObj.factor;
-          indianScaleQty = (nextObj.key === 'g' || nextObj.key === 'ml') ? Math.max(1, Math.round(converted)) : (Math.round(converted * 10) / 10 || nextObj.defaultQty);
-          render();
-        }
-        else if (act === 'indian-uqty-chip' && indianScaleItem) {
-          const q = Math.max(0.1, Number(el.dataset.val) || 1);
-          indianScaleQty = q;
-          const uObj = getUnitObj(indianScaleItem, indianScaleUnit);
-          const fac = uObj.factor * q;
-          const f = el.closest('form');
-          if (f) {
-            const qi = f.querySelector('[data-inp="indian-scale-uqty"]'); if (qi) qi.value = fmtQty(q);
-            f.querySelector('[data-indian-scale-field="calories"]').value = Math.round(indianScaleItem.calories * fac);
-            f.querySelector('[data-indian-scale-field="protein"]').value = round1(indianScaleItem.protein * fac);
-            f.querySelector('[data-indian-scale-field="carbs"]').value = round1(indianScaleItem.carbs * fac);
-            f.querySelector('[data-indian-scale-field="fat"]').value = round1(indianScaleItem.fat * fac);
-            f.querySelector('[data-indian-scale-field="fiber"]').value = round1(indianScaleItem.fiber * fac);
-          }
-          const pv = document.getElementById('indian-serving-preview');
-          if (pv) pv.innerHTML = 'Logging as: <strong>' + esc(formatUnitServing(indianScaleItem, uObj, q)) + '</strong>';
-        }
-
         // Body Measurements
         else if (act === 'open-meas') { measModal = { entry: null }; render(); }
         else if (act === 'edit-meas') { const entry = state.measurements.find((x) => x.id === el.dataset.id); if (entry) { measModal = { entry }; render(); } }
@@ -2695,22 +1778,20 @@
 
         // Profile
         else if (act === 'set-goal') { state.profile.goalType = el.dataset.val; persist(); render(); toast(`Goal: ${el.dataset.val}`, 'info'); }
-        else if (act === 'apply-calc') { const m = calcMetrics(state.profile); Object.assign(state.profile.targets, { calories: m.cal, protein: m.pro, carbs: m.carb, fat: m.fat, fiber: m.fiber, waterMl: m.water }); persist(); render(); toast(`Applied ${m.cal} kcal · ${m.fiber}g fiber targets`, 'success'); }
+        else if (act === 'apply-calc') { const m = calcMetrics(state.profile); Object.assign(state.profile.targets, { waterMl: m.water }); persist(); render(); toast(`Applied ${m.water} ml water target`, 'success'); }
         else if (act === 'open-pin-modal') { pinModalOpen = true; render(); }
         else if (act === 'disable-pin') { state.settings.pinEnabled = false; state.settings.pinHash = null; locked = false; persist(); render(); toast('PIN disabled', 'info'); }
         else if (act === 'lock-now') { if (state.settings.pinEnabled) { locked = true; pinBuffer = ''; render(); } }
         else if (act === 'pin-key') { const k = el.dataset.k; if (k === '⌫') pinBuffer = pinBuffer.slice(0, -1); else if (pinBuffer.length < 4) pinBuffer += k; pinErr = ''; if (pinBuffer.length === 4) { if (hashPin(pinBuffer) === state.settings.pinHash) { locked = false; pinBuffer = ''; } else { pinErr = 'Incorrect PIN'; pinBuffer = ''; } } render(); }
         else if (act === 'export-json') { state.settings.lastExportedAt = new Date().toISOString(); persist(); const fn = `Vfit2027_backup_${todayKey()}.json`; download(fn, JSON.stringify(state, null, 2), 'application/json'); render(); toast(`Exported ${fn}`, 'success'); }
-        else if (act === 'export-csv') { const rows = ['date,weight_kg,calories,protein_g,carbs_g,fat_g,fiber_g,water_ml']; Object.keys(state.dailyLogs).sort().forEach((dk) => { const d = state.dailyLogs[dk], s = sumDay(d); rows.push([dk, d.weightKg ?? '', s.calories, s.protein, s.carbs, s.fat, s.fiber, d.waterMl].join(',')); }); const fn = `Vfit2027_daily_logs_${todayKey()}.csv`; download(fn, rows.join('\n'), 'text/csv;charset=utf-8;'); toast(`Exported ${fn}`, 'success'); }
+        else if (act === 'export-csv') { const rows = ['date,weight_kg,water_ml']; Object.keys(state.dailyLogs).sort().forEach((dk) => { const d = state.dailyLogs[dk]; rows.push([dk, d.weightKg ?? '', d.waterMl].join(',')); }); const fn = `Vfit2027_daily_logs_${todayKey()}.csv`; download(fn, rows.join('\n'), 'text/csv;charset=utf-8;'); toast(`Exported ${fn}`, 'success'); }
         else if (act === 'restore-snap') { confirmModal = { title: 'Restore Last Snapshot?', desc: 'Reverts to the state captured right before your last Import, Reset, Sample Load, or Archive.', label: 'Restore', tone: 'amber', onConfirm: () => { const rp = loadRestore(); if (rp) { state = migrate(rp.state); persist(); toast('Snapshot restored', 'success'); } } }; render(); }
         else if (act === 'load-sample') {
           saveRestore('sample'); const t = todayKey(), y = shiftDate(t, -1), d2 = shiftDate(t, -2), d14 = shiftDate(t, -14), now = new Date().toISOString();
-          const oats = { id: uid('food'), name: 'Rolled Oats + Whey', serving: '80g + 1 scoop', calories: 430, protein: 34, carbs: 54, fat: 7, fiber: 8.5 };
-          const bowl = { id: uid('food'), name: 'Paneer Dal Rice Bowl', serving: '380g bowl', calories: 640, protein: 38, carbs: 68, fat: 22, fiber: 9.2 };
-          state.savedFoods = [oats, bowl]; state.profile.startWeightKg = 82.0; state.profile.currentWeightKg = 80.8; state.profile.targetWeightKg = 74.0;
-          state.dailyLogs[d2] = { ...emptyDay(d2), weightKg: 81.4, waterMl: 2750, meals: [{ id: uid('m'), meal: 'Breakfast', ...oats, createdAt: now }] };
-          state.dailyLogs[y] = { ...emptyDay(y), weightKg: 81.1, waterMl: 3000, meals: [{ id: uid('m'), meal: 'Breakfast', ...oats, createdAt: now }, { id: uid('m'), meal: 'Lunch', ...bowl, createdAt: now }] };
-          state.dailyLogs[t] = { ...emptyDay(t), weightKg: 80.8, waterMl: 1750, waterEvents: [{ id: uid('w'), amountMl: 500, createdAt: now }], meals: [{ id: uid('m'), meal: 'Breakfast', ...oats, createdAt: now }] };
+          state.profile.startWeightKg = 82.0; state.profile.currentWeightKg = 80.8; state.profile.targetWeightKg = 74.0;
+          state.dailyLogs[d2] = { ...emptyDay(d2), weightKg: 81.4, waterMl: 2750 };
+          state.dailyLogs[y] = { ...emptyDay(y), weightKg: 81.1, waterMl: 3000 };
+          state.dailyLogs[t] = { ...emptyDay(t), weightKg: 80.8, waterMl: 1750, waterEvents: [{ id: uid('w'), amountMl: 500, createdAt: now }] };
           state.measurements = [
             { id: uid('ms'), date: d14, neck: 38.5, shoulders: 116, chest: 99, waist: 88.5, hips: 97, leftArm: 34.5, rightArm: 35, leftArmFlex: 37.2, rightArmFlex: 37.8, leftThigh: 57, rightThigh: 57.5, calves: 37, bodyFat: 20.5 },
             { id: uid('ms'), date: t, neck: 38.2, shoulders: 117.5, chest: 100.5, waist: 86.0, hips: 95.5, leftArm: 35.2, rightArm: 35.6, leftArmFlex: 38.0, rightArmFlex: 38.6, leftThigh: 57.5, rightThigh: 58.0, calves: 37.2, bodyFat: 18.8 },
@@ -2742,7 +1823,7 @@
           ] };
           persist(); render(); toast('Sample data loaded across all tabs', 'success');
         }
-        else if (act === 'archive-2027') { confirmModal = { title: 'Archive 2027?', desc: 'Saves a Restore Point, downloads archive JSON, keeps Profile, Saved Foods & Routines, and clears daily logs.', label: 'Archive', tone: 'amber', onConfirm: () => { saveRestore('archive'); download(`Vfit2027_archive_${todayKey()}.json`, JSON.stringify(state, null, 2), 'application/json'); state.dailyLogs = {}; state.settings.lastExportedAt = new Date().toISOString(); persist(); toast('Archived & reset logs', 'success'); } }; render(); }
+        else if (act === 'archive-2027') { confirmModal = { title: 'Archive 2027?', desc: 'Saves a Restore Point, downloads archive JSON, keeps Profile & Routines, and clears daily logs.', label: 'Archive', tone: 'amber', onConfirm: () => { saveRestore('archive'); download(`Vfit2027_archive_${todayKey()}.json`, JSON.stringify(state, null, 2), 'application/json'); state.dailyLogs = {}; state.settings.lastExportedAt = new Date().toISOString(); persist(); toast('Archived & reset logs', 'success'); } }; render(); }
         else if (act === 'reset-all') { confirmModal = { title: 'Reset All Data?', desc: 'Clears all logs, measurements, routines, workouts, sobriety, spend & settings. Saves a Restore Point first.', label: 'Reset All', tone: 'danger', onConfirm: () => { saveRestore('reset'); const th = state.settings.theme; state = defaultState(); state.settings.theme = th; persist(); toast('All data reset', 'warning'); } }; render(); }
         else if (act === 'cancel-confirm') { confirmModal = null; pendingImportState = null; render(); }
         else if (act === 'ok-confirm') { const fn = confirmModal && confirmModal.onConfirm; confirmModal = null; if (fn) fn(); render(); }
@@ -2763,7 +1844,7 @@
             const errs = []; let parsed;
             try { parsed = JSON.parse(txt); } catch { errs.push('Invalid JSON syntax.'); }
             if (parsed) {
-              ['schemaVersion', 'profile', 'settings', 'savedFoods', 'dailyLogs'].forEach((k) => { if (!(k in parsed)) errs.push(`Missing root key: ${k}`); });
+              ['schemaVersion', 'profile', 'settings', 'dailyLogs'].forEach((k) => { if (!(k in parsed)) errs.push(`Missing root key: ${k}`); });
               if (parsed.schemaVersion !== SCHEMA_VERSION) errs.push(`Expected schemaVersion ${SCHEMA_VERSION}.`);
               if (parsed.dailyLogs && typeof parsed.dailyLogs === 'object') Object.keys(parsed.dailyLogs).forEach((dk) => { if (!isValidDateKey(dk)) errs.push(`Invalid date key: ${dk}`); });
             }
@@ -2780,45 +1861,10 @@
 
       document.addEventListener('input', (e) => {
         const el = e.target;
-        if (el.dataset.inp === 'saved-search') {
-          savedSearch = el.value;
-          const listEl = document.getElementById('saved-list');
-          if (listEl) listEl.innerHTML = renderSavedListHtml();
-        } else if (el.dataset.inp === 'indian-search') {
-          indianSearch = el.value;
-          const listEl = document.getElementById('indian-list');
-          if (listEl) listEl.innerHTML = renderIndianListHtml();
-        } else if (el.dataset.inp === 'weight-val' && weightModal) {
+        if (el.dataset.inp === 'weight-val' && weightModal) {
           const ex = getDay(weightModal.date).weightKg;
           const hint = document.getElementById('weight-dup-hint');
           if (hint && ex !== null) hint.style.display = Math.abs((Number(el.value) || 0) - ex) < 0.01 ? 'flex' : 'none';
-        } else if (el.dataset.inp === 'scale-qty' && scalingItem) {
-          const q = Math.max(0.1, Number(el.value) || 1);
-          const f = el.closest('form');
-          if (f) {
-            f.querySelector('[data-scale-field="calories"]').value = Math.round(scalingItem.calories * q);
-            f.querySelector('[data-scale-field="protein"]').value = round1(scalingItem.protein * q);
-            f.querySelector('[data-scale-field="carbs"]').value = round1(scalingItem.carbs * q);
-            f.querySelector('[data-scale-field="fat"]').value = round1(scalingItem.fat * q);
-            const fib = f.querySelector('[data-scale-field="fiber"]');
-            if (fib) fib.value = round1((scalingItem.fiber || 0) * q);
-          }
-        } else if (el.dataset.inp === 'indian-scale-uqty' && indianScaleItem) {
-          const q = Math.max(0, Number(el.value) || 0);
-          indianScaleQty = q;
-          const uObj = getUnitObj(indianScaleItem, indianScaleUnit);
-          const fac = uObj.factor * q;
-          const f = el.closest('form');
-          if (f) {
-            f.querySelector('[data-indian-scale-field="calories"]').value = Math.round(indianScaleItem.calories * fac);
-            f.querySelector('[data-indian-scale-field="protein"]').value = round1(indianScaleItem.protein * fac);
-            f.querySelector('[data-indian-scale-field="carbs"]').value = round1(indianScaleItem.carbs * fac);
-            f.querySelector('[data-indian-scale-field="fat"]').value = round1(indianScaleItem.fat * fac);
-            const fib = f.querySelector('[data-indian-scale-field="fiber"]');
-            if (fib) fib.value = round1(indianScaleItem.fiber * fac);
-          }
-          const pv = document.getElementById('indian-serving-preview');
-          if (pv) pv.innerHTML = 'Logging as: <strong>' + esc(formatUnitServing(indianScaleItem, uObj, q)) + '</strong>';
         } else if (el.dataset.rtName !== undefined && routineModal) {
           routineModal.name = el.value;
         } else if (el.dataset.wkMeta && workoutDraft) {
@@ -2849,13 +1895,6 @@
         const f = e.target, kind = f.dataset.form;
         if (!kind) return; e.preventDefault(); const fd = new FormData(f);
         if (kind === 'weight-modal') { const dk = String(fd.get('date')), w = round1(fd.get('weight')); if (!Number.isFinite(w) || w < 20 || w > 350) { toast('Enter weight between 20–350 kg', 'warning'); return; } const d = ensureDay(dk), prev = d.weightKg; const dup = prev !== null && Math.abs(prev - w) < 0.01; d.weightKg = w; syncWeight(); weightModal = null; persist(); render(); toast(dup ? `Saved ${w} kg (same as previous)` : `Logged ${w} kg`, dup ? 'warning' : 'success', () => { d.weightKg = prev; syncWeight(); persist(); }); }
-        else if (kind === 'meal-modal') {
-          const dk = mealModal.mode === 'edit' ? mealModal.date : String(fd.get('date')), d = ensureDay(dk);
-          const payload = { meal: String(fd.get('meal')), name: String(fd.get('name')).trim(), serving: String(fd.get('serving')).trim() || '1 serving', calories: Math.round(Number(fd.get('calories')) || 0), protein: round1(fd.get('protein')), carbs: round1(fd.get('carbs')), fat: round1(fd.get('fat')), fiber: round1(fd.get('fiber')), notes: String(fd.get('notes') || '').trim() };
-          if (!payload.name) { toast('Food name required', 'warning'); return; }
-          if (mealModal.mode === 'edit' && mealModal.entry) { Object.assign(mealModal.entry, payload); mealModal = null; persist(); render(); toast('Meal updated', 'success'); }
-          else { const en = { id: uid('m'), ...payload, createdAt: new Date().toISOString() }; d.meals.push(en); if (fd.get('saveLib')) state.savedFoods.unshift({ id: uid('food'), name: payload.name, serving: payload.serving, calories: payload.calories, protein: payload.protein, carbs: payload.carbs, fat: payload.fat, fiber: payload.fiber }); mealModal = null; persist(); render(); toast(`Added "${payload.name}"`, 'success', () => { d.meals = d.meals.filter((m) => m.id !== en.id); persist(); }); }
-        }
         else if (kind === 'meas-modal') {
           const date = String(fd.get('date') || selectedDate);
           const rec = { id: (measModal && measModal.entry && measModal.entry.id) || uid('ms'), date, note: String(fd.get('note') || '').trim() };
@@ -2879,29 +1918,6 @@
           if (!nm) { toast('Type an exercise name first', 'warning'); return; }
           routineModal.exercises.push({ id: uid('rex'), name: nm, mode: isLikelyTimerExercise(nm) ? 'timer' : 'reps' });
           routineModal.newExName = ''; render();
-        }
-        else if (kind === 'save-lib-item') {
-          const rec = { id: editSavedItem && editSavedItem !== 'new' ? editSavedItem.id : uid('food'), name: String(fd.get('name')).trim(), serving: String(fd.get('serving')).trim() || '1 serving', calories: Math.round(Number(fd.get('calories')) || 0), protein: round1(fd.get('protein')), carbs: round1(fd.get('carbs')), fat: round1(fd.get('fat')), fiber: round1(fd.get('fiber')) };
-          if (editSavedItem && editSavedItem !== 'new') state.savedFoods = state.savedFoods.map((x) => x.id === rec.id ? rec : x); else state.savedFoods.unshift(rec);
-          editSavedItem = null; persist(); render(); toast(`Saved "${rec.name}"`, 'success');
-        }
-        else if (kind === 'scale-saved' && scalingItem) {
-          const q = Math.max(0.1, Number(fd.get('qty')) || 1), d = ensureDay();
-          const en = { id: uid('m'), meal: savedMeal, name: scalingItem.name, serving: `${q}× ${scalingItem.serving}`, calories: Math.round(Number(fd.get('calories')) || 0), protein: round1(fd.get('protein')), carbs: round1(fd.get('carbs')), fat: round1(fd.get('fat')), fiber: round1(fd.get('fiber')), sourceSavedFoodId: scalingItem.id, createdAt: new Date().toISOString() };
-          d.meals.push(en); scalingItem = null; persist(); render(); toast(`Logged ${q}× "${en.name}" to ${savedMeal}`, 'success', () => { d.meals = d.meals.filter((m) => m.id !== en.id); persist(); });
-        }
-        else if (kind === 'scale-indian' && indianScaleItem) {
-          const uObj = getUnitObj(indianScaleItem, indianScaleUnit);
-          const q = Math.max(0.05, Number(fd.get('uqty')) || Number(indianScaleQty) || uObj.defaultQty);
-          const d = ensureDay();
-          const servingTxt = formatUnitServing(indianScaleItem, uObj, q);
-          const en = { id: uid('m'), meal: indianMeal, name: indianScaleItem.name, serving: servingTxt, calories: Math.round(Number(fd.get('calories')) || 0), protein: round1(fd.get('protein')), carbs: round1(fd.get('carbs')), fat: round1(fd.get('fat')), fiber: round1(fd.get('fiber')), sourceIndianFoodId: indianScaleItem.id, createdAt: new Date().toISOString() };
-          d.meals.push(en);
-          if (fd.get('saveLib')) {
-            state.savedFoods.unshift({ id: uid('food'), name: en.name, serving: en.serving, calories: en.calories, protein: en.protein, carbs: en.carbs, fat: en.fat, fiber: en.fiber });
-          }
-          indianScaleItem = null; indianScaleUnit = null; indianScaleQty = 1; persist(); render();
-          toast(`Added ${servingTxt} "${en.name}" to ${indianMeal}`, 'success', () => { d.meals = d.meals.filter((m) => m.id !== en.id); persist(); });
         }
         else if (kind === 'habit-modal') {
           const name = String(fd.get('name') || '').trim(), startRaw = String(fd.get('startAt') || ''), dailyCost = Math.max(0, Number(fd.get('dailyCost')) || 0);
