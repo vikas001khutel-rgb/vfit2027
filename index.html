@@ -225,7 +225,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=10', { updateViaCache: 'none' }).then((reg) => {
+        navigator.serviceWorker.register('./sw.js?v=11', { updateViaCache: 'none' }).then((reg) => {
           reg.update().catch(() => {});
         }).catch(() => {});
       });
@@ -1055,7 +1055,7 @@
       // UI state
       let activeTab = 'home', selectedDate = todayKey(), drawerOpen = false, savedDrawerOpen = false;
       let savedSearch = '', savedMeal = 'Lunch', scalingItem = null, editSavedItem = null;
-      let indianDrawerOpen = false, indianSearch = '', indianCat = 'All', indianDietType = 'all', indianTag = 'all', indianMeal = 'Lunch', indianScaleItem = null;
+      let indianDrawerOpen = false, indianSearch = '', indianCat = 'All', indianDietType = 'all', indianTag = 'all', indianMeal = 'Lunch', indianScaleItem = null, indianScaleUnit = null, indianScaleQty = 1;
       let mealModal = null, weightModal = null, confirmModal = null, pinModalOpen = false;
       let habitModal = null, urgeModal = null, expenseModal = null, measModal = null;
       let routineModal = null; // { id?, name, exercises: [{ id, name, mode }], newExName }
@@ -1836,11 +1836,187 @@
         </div>`).join('');
       }
 
+      const fmtQty = (n) => (Math.round(Number(n) * 100) / 100).toString();
       const getBase100Unit = (item) => {
         if (!item || !item.serving) return null;
-        if (/\b100\s*ml\b/i.test(item.serving)) return 'ml';
-        if (/\b100\s*g\b/i.test(item.serving)) return 'g';
+        if (/^100\s*ml\b/i.test(item.serving.trim())) return 'ml';
+        if (/^100\s*g\b/i.test(item.serving.trim())) return 'g';
         return null;
+      };
+      const getPerPieceGrams = (item) => {
+        const id = item.id || '';
+        const nm = (item.name || '').toLowerCase();
+        if (id.includes('almond') || nm.includes('almond')) return 1.2;
+        if (id.includes('walnut') || nm.includes('walnut')) return 3.5;
+        if (id.includes('cashew') || nm.includes('cashew')) return 1.5;
+        if (id.includes('pistachio') || nm.includes('pistachio')) return 0.7;
+        if (id.includes('date') || nm.includes('dates')) return 8;
+        if (id.includes('anjeer') || nm.includes('fig')) return 15;
+        if (id.includes('apricot') || nm.includes('khubani')) return 8;
+        if (id.includes('prune')) return 10;
+        if (id.includes('makhana') || nm.includes('makhana')) return 0.5;
+        return null;
+      };
+      const getUnitOptions = (item) => {
+        if (!item) return [{ key: 'serving', label: 'Serving', short: 'serving', factor: 1, defaultQty: 1, chips: [0.5, 1, 1.5, 2, 3] }];
+        const s = String(item.serving || '1 serving').trim();
+        const nm = String(item.name || '').toLowerCase();
+        const id = String(item.id || '').toLowerCase();
+        const opts = [];
+        const add = (o) => { if (o && o.factor > 0 && Number.isFinite(o.factor) && !opts.some((x) => x.key === o.key)) opts.push(o); };
+
+        // Extract base leading g/ml like "100g raw", "50g dry", "30g handful", "100ml"
+        const leadW = s.match(/^(\d+(?:\.\d+)?)\s*(g|ml)\b/i);
+        // Extract parenthetical weight like "(~12g)", "(150g)", "(250ml)"
+        const parenW = s.match(/\(\s*~?(\d+(?:\.\d+)?)\s*(g|ml)\b[^)]*\)/i);
+
+        if (leadW) {
+          const baseAmt = Math.max(1, Number(leadW[1]));
+          const wUnit = leadW[2].toLowerCase();
+          const isSmall = baseAmt <= 35 || /seed|badam|almond|walnut|cashew|pista|date|raisin|oil|ghee|butter|honey|jaggery|sugar|pb|peanut/.test(nm + ' ' + id);
+          // For dry nuts/fruits, offer single piece FIRST if known
+          const pcG = wUnit === 'g' ? getPerPieceGrams(item) : null;
+          if (pcG) {
+            add({ key: 'piece', label: `Piece (${pcG}g)`, short: 'pc', unitG: pcG, factor: pcG / baseAmt, defaultQty: 1, chips: [1, 2, 5, 10, 15, 20] });
+          }
+          add({
+            key: wUnit,
+            label: wUnit === 'ml' ? 'ml' : 'Gram (g)',
+            short: wUnit,
+            factor: 1 / baseAmt,
+            defaultQty: baseAmt,
+            chips: wUnit === 'ml' ? [50, 100, 150, 200, 250, 500] : (isSmall ? [10, 15, 20, 30, 50, 100] : [25, 50, 75, 100, 150, 200]),
+          });
+          if (wUnit === 'g') {
+            if (/dalia|rice|atta|besan|sooji|rava|bajra|jowar|ragi|makki|maida|sattu|quinoa|dal\b|rajma|chana|urad|moong|masoor|lobiya|sabudana|vermicelli/.test(nm) && !/oil|ghee|milk/.test(nm)) {
+              add({ key: 'katori', label: 'Katori (~80g dry)', short: 'katori', unitG: 80, factor: 80 / baseAmt, defaultQty: 1, chips: [0.5, 1, 1.5, 2, 3] });
+              add({ key: 'tbsp', label: 'Tbsp (~12g)', short: 'tbsp', unitG: 12, factor: 12 / baseAmt, defaultQty: 1, chips: [1, 2, 3, 4, 5] });
+            } else if (/oats|poha|soya|makhana|cornflakes|muesli/.test(nm)) {
+              add({ key: 'katori', label: 'Katori (~40g)', short: 'katori', unitG: 40, factor: 40 / baseAmt, defaultQty: 1, chips: [0.5, 1, 1.5, 2, 3] });
+            } else if (/oil|ghee|butter|honey|peanut butter|chia|flax|seed|isabgol|jaggery|sugar/.test(nm)) {
+              add({ key: 'tsp', label: 'Tsp (~5g)', short: 'tsp', unitG: 5, factor: 5 / baseAmt, defaultQty: 1, chips: [1, 2, 3, 4] });
+              add({ key: 'tbsp', label: 'Tbsp (~15g)', short: 'tbsp', unitG: 15, factor: 15 / baseAmt, defaultQty: 1, chips: [1, 2, 3, 4] });
+            } else if (/curd|dahi|yogurt/.test(nm)) {
+              add({ key: 'katori', label: 'Katori (150g)', short: 'katori', unitG: 150, factor: 150 / baseAmt, defaultQty: 1, chips: [0.5, 1, 1.5, 2] });
+            } else if (/tomato|onion|potato|cucumber|carrot|beetroot|bhindi|lauki|tori|karela|baingan|broccoli|cabbage|cauliflower|capsicum|mushroom|spinach|radish|turnip|pumpkin/.test(nm)) {
+              add({ key: 'piece', label: '1 med (~100g)', short: 'pc', unitG: 100, factor: 100 / baseAmt, defaultQty: 1, chips: [0.5, 1, 1.5, 2, 3] });
+            }
+          } else if (wUnit === 'ml') {
+            if (/oil/.test(nm)) {
+              add({ key: 'tsp', label: 'Tsp (5ml)', short: 'tsp', unitG: 5, factor: 5 / baseAmt, defaultQty: 1, chips: [1, 2, 3, 4] });
+              add({ key: 'tbsp', label: 'Tbsp (15ml)', short: 'tbsp', unitG: 15, factor: 15 / baseAmt, defaultQty: 1, chips: [1, 2, 3, 4] });
+            } else {
+              add({ key: 'cup', label: 'Cup (150ml)', short: 'cup', unitG: 150, factor: 150 / baseAmt, defaultQty: 1, chips: [0.5, 1, 1.5, 2] });
+              add({ key: 'glass', label: 'Glass (250ml)', short: 'glass', unitG: 250, factor: 250 / baseAmt, defaultQty: 1, chips: [0.5, 1, 1.5, 2] });
+            }
+          }
+          return opts;
+        }
+
+        // Household serving parsing (Piece / Katori / Bowl / Glass / Cup / Plate / Scoop / Tbsp / Tsp / Slice)
+        const leadH = s.match(/^(\d+(?:\.\d+)?)\s*(pcs?|pieces?|halves|slices?|medium|small|large|katori|bowl|plate|glass|cup|tbsp|tsp|scoop|eggs?|idli|dosa|chilla|paratha|roti|roll|pav|samosa|cob|tender|serving)\b/i);
+        const leadCount = leadH ? Math.max(0.5, Number(leadH[1])) : 1;
+        const rawUnit = leadH ? leadH[2].toLowerCase() : 'serving';
+        const isLiquid = /ml\b/i.test(s) || /glass|cup|milk|tea|chai|coffee|juice|lassi|chaas|water|soup|nimbu|sattu/.test(nm + ' ' + s.toLowerCase());
+        const wUnit = parenW ? parenW[2].toLowerCase() : (isLiquid ? 'ml' : 'g');
+        const totalW = parenW ? Number(parenW[1]) : (
+          /katori/.test(rawUnit) ? 150 :
+          /bowl/.test(rawUnit) ? 250 :
+          /glass/.test(rawUnit) ? 250 :
+          /cup/.test(rawUnit) ? 150 :
+          /plate/.test(rawUnit) ? 220 :
+          /tbsp/.test(rawUnit) ? 15 :
+          /tsp/.test(rawUnit) ? 5 :
+          /scoop/.test(rawUnit) ? 30 :
+          /egg white/.test(nm) ? 33 * leadCount :
+          /egg/.test(nm) && /egg|medium|large/.test(rawUnit) ? 50 * leadCount :
+          /roti|chapati|phulka/.test(nm) ? 35 * leadCount :
+          null
+        );
+
+        const normKey =
+          /^(pcs?|pieces?|halves|medium|small|large|eggs?|idli|dosa|chilla|paratha|roti|roll|pav|samosa|cob|tender)$/.test(rawUnit) ? 'piece'
+          : /^slices?$/.test(rawUnit) ? 'slice'
+          : rawUnit;
+
+        const perUnitW = totalW ? Math.round((totalW / leadCount) * 10) / 10 : null;
+        const baseLabelMap = {
+          piece: /halves/.test(rawUnit) ? 'Half' : 'Piece',
+          slice: 'Slice',
+          katori: 'Katori',
+          bowl: 'Bowl',
+          plate: 'Plate',
+          glass: 'Glass',
+          cup: 'Cup',
+          tbsp: 'Tbsp',
+          tsp: 'Tsp',
+          scoop: 'Scoop',
+          serving: 'Serving',
+        };
+        const niceName = baseLabelMap[normKey] || 'Serving';
+        const shortName = normKey === 'piece' ? (/halves/.test(rawUnit) ? 'half' : 'pc') : normKey;
+        const chipsForPrimary =
+          (normKey === 'piece' && leadCount >= 5) ? [1, 2, 5, 10, 15, 20] :
+          (normKey === 'piece' || normKey === 'slice') ? [1, 2, 3, 4, 5, 6] :
+          (normKey === 'tbsp' || normKey === 'tsp' || normKey === 'scoop') ? [0.5, 1, 1.5, 2, 3, 4] :
+          [0.5, 1, 1.5, 2, 2.5, 3];
+
+        // Primary unit (always 1 single piece/katori/bowl/cup/glass/etc.!)
+        add({
+          key: normKey,
+          label: perUnitW ? `${niceName} (${perUnitW}${wUnit})` : niceName,
+          short: shortName,
+          unitG: perUnitW,
+          unitSuffix: wUnit,
+          factor: 1 / leadCount,
+          defaultQty: 1,
+          chips: chipsForPrimary,
+        });
+
+        // Cross-unit conversions for Indian kitchen convenience!
+        if (normKey === 'bowl' && totalW && totalW >= 180) {
+          add({ key: 'katori', label: 'Katori (150g)', short: 'katori', unitG: 150, unitSuffix: 'g', factor: 150 / totalW, defaultQty: 1, chips: [0.5, 1, 1.5, 2, 3] });
+        } else if (normKey === 'katori' && totalW) {
+          add({ key: 'bowl', label: 'Bowl (250g)', short: 'bowl', unitG: 250, unitSuffix: 'g', factor: 250 / totalW, defaultQty: 1, chips: [0.5, 1, 1.5, 2] });
+        } else if (normKey === 'glass' && totalW) {
+          add({ key: 'cup', label: 'Cup (150ml)', short: 'cup', unitG: 150, unitSuffix: 'ml', factor: 150 / totalW, defaultQty: 1, chips: [0.5, 1, 1.5, 2, 3] });
+        } else if (normKey === 'tbsp' && totalW) {
+          add({ key: 'tsp', label: `Tsp (${Math.round(totalW / 3)}g)`, short: 'tsp', unitG: Math.round(totalW / 3), unitSuffix: 'g', factor: 1 / (leadCount * 3), defaultQty: 1, chips: [1, 2, 3, 4] });
+        } else if (normKey === 'tsp' && totalW) {
+          add({ key: 'tbsp', label: `Tbsp (${totalW * 3}g)`, short: 'tbsp', unitG: totalW * 3, unitSuffix: 'g', factor: 3 / leadCount, defaultQty: 1, chips: [0.5, 1, 1.5, 2, 3] });
+        }
+
+        // Always add Gram (g) or ml option whenever we know the weight!
+        if (totalW && totalW > 0) {
+          const smallWeight = totalW <= 35;
+          add({
+            key: wUnit,
+            label: wUnit === 'ml' ? 'ml' : 'Gram (g)',
+            short: wUnit,
+            factor: 1 / totalW,
+            defaultQty: Math.round(totalW),
+            chips: wUnit === 'ml'
+              ? [50, 100, 150, 200, 250, 500]
+              : smallWeight ? [5, 10, 15, 25, 30, 50] : [50, 100, 150, 200, 250, 300],
+          });
+        }
+        return opts;
+      };
+      const getUnitObj = (item, unitKey) => {
+        const opts = getUnitOptions(item);
+        return opts.find((o) => o.key === unitKey) || opts[0];
+      };
+      const formatUnitServing = (item, uObj, qty) => {
+        const qStr = fmtQty(qty);
+        if (uObj.key === 'g' || uObj.key === 'ml') {
+          return `${qStr}${uObj.key}${item.isRaw ? ' raw' : ''}`;
+        }
+        const plural = (uObj.short === 'pc' && qty !== 1) ? 'pcs' : (uObj.short === 'half' && qty !== 1) ? 'halves' : uObj.short;
+        if (uObj.unitG) {
+          const totG = round1(uObj.unitG * qty);
+          return `${qStr} ${plural} (${totG}${uObj.unitSuffix || 'g'})`;
+        }
+        return `${qStr} ${plural}`;
       };
 
       function renderIndianListHtml() {
@@ -1887,7 +2063,7 @@
           </div>
           <div class="row" style="gap:6px">
             <button data-act="log-indian" data-id="${f.id}" class="vf-btn vf-btn-sm vf-btn-primary">1-Tap → ${indianMeal}</button>
-            <button data-act="scale-indian-open" data-id="${f.id}" class="vf-btn vf-btn-sm vf-btn-muted">${getBase100Unit(f) ? `Weigh (${getBase100Unit(f)})` : 'Scale Qty'}</button>
+            <button data-act="scale-indian-open" data-id="${f.id}" class="vf-btn vf-btn-sm vf-btn-muted">${f.isRaw ? 'Weigh / Qty' : 'Qty / Units'}</button>
           </div>
         </div>`;
         }).join('');
@@ -2039,25 +2215,35 @@
               <div class="row" style="gap:6px">${[['all', 'All'], ['raw', 'Raw / Dry'], ['hp', 'High Protein (12g+)'], ['hf', 'High Fiber (5g+)'], ['lowcal', 'Low Cal (≤150)']].map(([v, l]) => `<button data-act="indian-tag" data-val="${v}" class="chip-sm" style="${indianTag === v ? 'background:var(--vf-teal-soft);color:var(--vf-teal-ink);border-color:rgba(20,184,166,0.4);font-weight:600' : ''}">${l}</button>`).join('')}</div>
               <div class="cat-scroll">${INDIAN_FOOD_CATS.map((c) => `<button data-act="indian-cat" data-val="${esc(c)}" class="chip ${indianCat === c ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>
             </div>
-            ${indianScaleItem ? `<form data-form="scale-indian" class="vf-card stack-sm" style="background:var(--vf-teal-soft);border-color:rgba(20,184,166,0.38)">
-              <div class="between"><strong style="font-size:12px">${getBase100Unit(indianScaleItem) ? 'Weigh' : 'Scale'} "${esc(indianScaleItem.name)}" → ${indianMeal}</strong><button type="button" data-act="cancel-indian-scale" class="icon-btn" style="width:28px;height:28px">${ic('x', 13)}</button></div>
-              <div class="sub">${esc(indianScaleItem.serving)} (base reference)</div>
-              ${getBase100Unit(indianScaleItem)
-                ? `<div class="row" style="gap:6px">${[25, 50, 75, 100, 150, 200].map((g) => `<button type="button" data-act="indian-gram-chip" data-val="${g}" class="chip-sm">${g}${getBase100Unit(indianScaleItem)}</button>`).join('')}</div>
-                   <label class="field">Exact weight (${getBase100Unit(indianScaleItem)})<input name="grams" data-inp="indian-scale-grams" inputmode="decimal" value="100" class="vf-input tabular-nums" /></label>
-                   <input type="hidden" name="qty" data-inp="indian-scale-qty" value="1" />`
-                : `<div class="row" style="gap:6px">${[0.5, 1, 1.5, 2, 3, 4].map((q) => `<button type="button" data-act="indian-qty-chip" data-val="${q}" class="chip-sm">${q}×</button>`).join('')}</div>
-                   <label class="field">Quantity multiplier<input name="qty" data-inp="indian-scale-qty" inputmode="decimal" value="1" class="vf-input tabular-nums" /></label>`}
-              <div class="grid-5">
-                <label class="field">Kcal<input name="calories" data-indian-scale-field="calories" inputmode="numeric" value="${indianScaleItem.calories}" class="vf-input tabular-nums" /></label>
-                <label class="field">P<input name="protein" data-indian-scale-field="protein" inputmode="decimal" value="${indianScaleItem.protein}" class="vf-input tabular-nums" /></label>
-                <label class="field">C<input name="carbs" data-indian-scale-field="carbs" inputmode="decimal" value="${indianScaleItem.carbs}" class="vf-input tabular-nums" /></label>
-                <label class="field">F<input name="fat" data-indian-scale-field="fat" inputmode="decimal" value="${indianScaleItem.fat}" class="vf-input tabular-nums" /></label>
-                <label class="field" style="color:var(--vf-teal-ink)">Fib<input name="fiber" data-indian-scale-field="fiber" inputmode="decimal" value="${indianScaleItem.fiber}" class="vf-input tabular-nums" /></label>
-              </div>
-              <label class="row" style="font-size:12px;cursor:pointer"><input type="checkbox" name="saveLib" /> Also save to my Saved Foods</label>
-              <div class="row" style="justify-content:flex-end"><button type="button" data-act="cancel-indian-scale" class="vf-btn vf-btn-sm vf-btn-muted">Cancel</button><button type="submit" class="vf-btn vf-btn-sm vf-btn-primary">Log to ${indianMeal}</button></div>
-            </form>` : ''}
+            ${indianScaleItem ? (() => {
+              const uOpts = getUnitOptions(indianScaleItem);
+              const uObj = getUnitObj(indianScaleItem, indianScaleUnit);
+              const qVal = Number.isFinite(Number(indianScaleQty)) ? Number(indianScaleQty) : uObj.defaultQty;
+              const fac = uObj.factor * qVal;
+              return `<form data-form="scale-indian" class="vf-card stack-sm" style="background:var(--vf-teal-soft);border-color:rgba(20,184,166,0.38)">
+                <div class="between"><strong style="font-size:12px">${esc(indianScaleItem.name)} → ${indianMeal}</strong><button type="button" data-act="cancel-indian-scale" class="icon-btn" style="width:28px;height:28px">${ic('x', 13)}</button></div>
+                <div class="sub">Base: ${esc(indianScaleItem.serving)} · Choose unit &amp; qty below</div>
+                <div class="stack-sm" style="gap:5px">
+                  <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--vf-text-m)">Measure In</div>
+                  <div class="row" style="gap:6px">${uOpts.map((u) => `<button type="button" data-act="indian-unit" data-val="${u.key}" class="chip ${uObj.key === u.key ? 'on' : ''}" style="min-height:32px;padding:4px 10px;font-size:11px;font-weight:600">${esc(u.label)}</button>`).join('')}</div>
+                </div>
+                <div class="stack-sm" style="gap:5px">
+                  <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--vf-text-m)">Quick ${esc(uObj.key === 'g' || uObj.key === 'ml' ? uObj.label : uObj.short)}</div>
+                  <div class="row" style="gap:6px">${uObj.chips.map((c) => `<button type="button" data-act="indian-uqty-chip" data-val="${c}" class="chip-sm">${c}${uObj.key === 'g' || uObj.key === 'ml' ? uObj.key : ''}</button>`).join('')}</div>
+                </div>
+                <label class="field">Quantity (${esc(uObj.label)})<input name="uqty" data-inp="indian-scale-uqty" inputmode="decimal" value="${fmtQty(qVal)}" class="vf-input tabular-nums" /></label>
+                <div class="grid-5">
+                  <label class="field">Kcal<input name="calories" data-indian-scale-field="calories" inputmode="numeric" value="${Math.round(indianScaleItem.calories * fac)}" class="vf-input tabular-nums" /></label>
+                  <label class="field">P<input name="protein" data-indian-scale-field="protein" inputmode="decimal" value="${round1(indianScaleItem.protein * fac)}" class="vf-input tabular-nums" /></label>
+                  <label class="field">C<input name="carbs" data-indian-scale-field="carbs" inputmode="decimal" value="${round1(indianScaleItem.carbs * fac)}" class="vf-input tabular-nums" /></label>
+                  <label class="field">F<input name="fat" data-indian-scale-field="fat" inputmode="decimal" value="${round1(indianScaleItem.fat * fac)}" class="vf-input tabular-nums" /></label>
+                  <label class="field" style="color:var(--vf-teal-ink)">Fib<input name="fiber" data-indian-scale-field="fiber" inputmode="decimal" value="${round1(indianScaleItem.fiber * fac)}" class="vf-input tabular-nums" /></label>
+                </div>
+                <div class="sub tabular-nums" id="indian-serving-preview">Logging as: <strong>${esc(formatUnitServing(indianScaleItem, uObj, qVal))}</strong></div>
+                <label class="row" style="font-size:12px;cursor:pointer"><input type="checkbox" name="saveLib" /> Also save to my Saved Foods</label>
+                <div class="row" style="justify-content:flex-end"><button type="button" data-act="cancel-indian-scale" class="vf-btn vf-btn-sm vf-btn-muted">Cancel</button><button type="submit" class="vf-btn vf-btn-sm vf-btn-primary">Log to ${indianMeal}</button></div>
+              </form>`;
+            })() : ''}
             <div id="indian-list" class="stack-sm">${renderIndianListHtml()}</div>
           </div></div>`;
         }
@@ -2106,7 +2292,7 @@
           <div style="width:34px;height:34px;border-radius:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald);display:flex;align-items:center;justify-content:center">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M4.5 6.5L10.5 18.5L19.5 6.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="17.5" r="2.2" fill="#6366F1"/></svg>
           </div>
-          <div><div style="font-weight:700;font-size:15px">Vfit2027</div><div style="font-size:11px;color:var(--vf-text-m)">v10 · 437 Raw+Cooked</div></div>
+          <div><div style="font-weight:700;font-size:15px">Vfit2027</div><div style="font-size:11px;color:var(--vf-text-m)">v11 · Piece/Katori/Gram</div></div>
         </div>`;
         const footer = `<div class="stack-sm" style="padding:12px;border-top:1px solid var(--vf-border)">
           <button data-act="toggle-blur" class="vf-btn vf-btn-sm ${state.settings.privacyBlurActive ? 'vf-btn-amber' : 'vf-btn-secondary'}" style="width:100%;justify-content:space-between"><span class="row" style="gap:6px">${ic(state.settings.privacyBlurActive ? 'eyeOff' : 'eye', 14)} Privacy Blur</span><span>${state.settings.privacyBlurActive ? 'ON' : 'OFF'}</span></button>
@@ -2116,10 +2302,10 @@
 
         root.innerHTML = `
           <aside class="vf-sidebar">${brand}<nav style="flex:1;padding:10px;overflow-y:auto" class="stack-sm">${navHtml}</nav>${footer}</aside>
-          ${drawerOpen ? `<div class="vf-drawer-wrap" data-overlay="drawer"><div class="vf-drawer-left"><div class="between" style="padding:12px 14px;border-bottom:1px solid var(--vf-border)"><strong>Vfit2027 v10</strong><button data-act="close-drawer" class="icon-btn">${ic('x')}</button></div><nav style="flex:1;padding:10px;overflow-y:auto">${navHtml}</nav>${footer}</div><div style="flex:1" data-act="close-drawer"></div></div>` : ''}
+          ${drawerOpen ? `<div class="vf-drawer-wrap" data-overlay="drawer"><div class="vf-drawer-left"><div class="between" style="padding:12px 14px;border-bottom:1px solid var(--vf-border)"><strong>Vfit2027 v11</strong><button data-act="close-drawer" class="icon-btn">${ic('x')}</button></div><nav style="flex:1;padding:10px;overflow-y:auto">${navHtml}</nav>${footer}</div><div style="flex:1" data-act="close-drawer"></div></div>` : ''}
           <div class="vf-main-col">
             <header class="vf-topbar">
-              <div class="row"><button data-act="open-drawer" class="icon-btn">${ic('menu', 20)}</button><strong>Vfit2027</strong><span class="vf-pill" style="font-size:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald-ink)">v10</span></div>
+              <div class="row"><button data-act="open-drawer" class="icon-btn">${ic('menu', 20)}</button><strong>Vfit2027</strong><span class="vf-pill" style="font-size:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald-ink)">v11</span></div>
               <button data-act="toggle-blur" class="vf-btn vf-btn-sm ${state.settings.privacyBlurActive ? 'vf-btn-amber' : 'vf-btn-secondary'}">${ic(state.settings.privacyBlurActive ? 'eyeOff' : 'eye', 14)} ${state.settings.privacyBlurActive ? 'Blurred' : 'Blur'}</button>
             </header>
             <main class="vf-main">${main}</main>
@@ -2223,33 +2409,38 @@
           d.meals.push(en); persist(); render();
           toast(`Added "${f.name}" to ${indianMeal}`, 'success', () => { d.meals = d.meals.filter((m) => m.id !== en.id); persist(); });
         }
-        else if (act === 'scale-indian-open') { indianScaleItem = INDIAN_FOOD_DB.find((x) => x.id === el.dataset.id) || null; render(); }
-        else if (act === 'cancel-indian-scale') { indianScaleItem = null; render(); }
-        else if (act === 'indian-gram-chip' && indianScaleItem) {
-          const g = Math.max(1, Number(el.dataset.val) || 100);
-          const q = g / 100;
-          const f = el.closest('form');
-          if (f) {
-            const gi = f.querySelector('[data-inp="indian-scale-grams"]'); if (gi) gi.value = g;
-            const qi = f.querySelector('[data-inp="indian-scale-qty"]'); if (qi) qi.value = round1(q * 100) / 100;
-            f.querySelector('[data-indian-scale-field="calories"]').value = Math.round(indianScaleItem.calories * q);
-            f.querySelector('[data-indian-scale-field="protein"]').value = round1(indianScaleItem.protein * q);
-            f.querySelector('[data-indian-scale-field="carbs"]').value = round1(indianScaleItem.carbs * q);
-            f.querySelector('[data-indian-scale-field="fat"]').value = round1(indianScaleItem.fat * q);
-            f.querySelector('[data-indian-scale-field="fiber"]').value = round1(indianScaleItem.fiber * q);
-          }
+        else if (act === 'scale-indian-open') {
+          indianScaleItem = INDIAN_FOOD_DB.find((x) => x.id === el.dataset.id) || null;
+          if (indianScaleItem) { const u0 = getUnitOptions(indianScaleItem)[0]; indianScaleUnit = u0.key; indianScaleQty = u0.defaultQty; }
+          render();
         }
-        else if (act === 'indian-qty-chip' && indianScaleItem) {
-          const q = Number(el.dataset.val) || 1;
+        else if (act === 'cancel-indian-scale') { indianScaleItem = null; indianScaleUnit = null; indianScaleQty = 1; render(); }
+        else if (act === 'indian-unit' && indianScaleItem) {
+          const prevObj = getUnitObj(indianScaleItem, indianScaleUnit);
+          const nextObj = getUnitObj(indianScaleItem, el.dataset.val);
+          // Smartly preserve equivalent physical quantity when switching between e.g. 10 almonds <-> 12g or 1 bowl <-> 250g!
+          const curFactor = prevObj.factor * (Number(indianScaleQty) || prevObj.defaultQty);
+          indianScaleUnit = nextObj.key;
+          const converted = curFactor / nextObj.factor;
+          indianScaleQty = (nextObj.key === 'g' || nextObj.key === 'ml') ? Math.max(1, Math.round(converted)) : (Math.round(converted * 10) / 10 || nextObj.defaultQty);
+          render();
+        }
+        else if (act === 'indian-uqty-chip' && indianScaleItem) {
+          const q = Math.max(0.1, Number(el.dataset.val) || 1);
+          indianScaleQty = q;
+          const uObj = getUnitObj(indianScaleItem, indianScaleUnit);
+          const fac = uObj.factor * q;
           const f = el.closest('form');
           if (f) {
-            const qi = f.querySelector('[data-inp="indian-scale-qty"]'); if (qi) qi.value = q;
-            f.querySelector('[data-indian-scale-field="calories"]').value = Math.round(indianScaleItem.calories * q);
-            f.querySelector('[data-indian-scale-field="protein"]').value = round1(indianScaleItem.protein * q);
-            f.querySelector('[data-indian-scale-field="carbs"]').value = round1(indianScaleItem.carbs * q);
-            f.querySelector('[data-indian-scale-field="fat"]').value = round1(indianScaleItem.fat * q);
-            f.querySelector('[data-indian-scale-field="fiber"]').value = round1(indianScaleItem.fiber * q);
+            const qi = f.querySelector('[data-inp="indian-scale-uqty"]'); if (qi) qi.value = fmtQty(q);
+            f.querySelector('[data-indian-scale-field="calories"]').value = Math.round(indianScaleItem.calories * fac);
+            f.querySelector('[data-indian-scale-field="protein"]').value = round1(indianScaleItem.protein * fac);
+            f.querySelector('[data-indian-scale-field="carbs"]').value = round1(indianScaleItem.carbs * fac);
+            f.querySelector('[data-indian-scale-field="fat"]').value = round1(indianScaleItem.fat * fac);
+            f.querySelector('[data-indian-scale-field="fiber"]').value = round1(indianScaleItem.fiber * fac);
           }
+          const pv = document.getElementById('indian-serving-preview');
+          if (pv) pv.innerHTML = 'Logging as: <strong>' + esc(formatUnitServing(indianScaleItem, uObj, q)) + '</strong>';
         }
 
         // Body Measurements
@@ -2612,30 +2803,22 @@
             const fib = f.querySelector('[data-scale-field="fiber"]');
             if (fib) fib.value = round1((scalingItem.fiber || 0) * q);
           }
-        } else if (el.dataset.inp === 'indian-scale-grams' && indianScaleItem) {
-          const g = Math.max(0, Number(el.value) || 0);
-          const q = g / 100;
+        } else if (el.dataset.inp === 'indian-scale-uqty' && indianScaleItem) {
+          const q = Math.max(0, Number(el.value) || 0);
+          indianScaleQty = q;
+          const uObj = getUnitObj(indianScaleItem, indianScaleUnit);
+          const fac = uObj.factor * q;
           const f = el.closest('form');
           if (f) {
-            const qi = f.querySelector('[data-inp="indian-scale-qty"]'); if (qi) qi.value = q;
-            f.querySelector('[data-indian-scale-field="calories"]').value = Math.round(indianScaleItem.calories * q);
-            f.querySelector('[data-indian-scale-field="protein"]').value = round1(indianScaleItem.protein * q);
-            f.querySelector('[data-indian-scale-field="carbs"]').value = round1(indianScaleItem.carbs * q);
-            f.querySelector('[data-indian-scale-field="fat"]').value = round1(indianScaleItem.fat * q);
+            f.querySelector('[data-indian-scale-field="calories"]').value = Math.round(indianScaleItem.calories * fac);
+            f.querySelector('[data-indian-scale-field="protein"]').value = round1(indianScaleItem.protein * fac);
+            f.querySelector('[data-indian-scale-field="carbs"]').value = round1(indianScaleItem.carbs * fac);
+            f.querySelector('[data-indian-scale-field="fat"]').value = round1(indianScaleItem.fat * fac);
             const fib = f.querySelector('[data-indian-scale-field="fiber"]');
-            if (fib) fib.value = round1(indianScaleItem.fiber * q);
+            if (fib) fib.value = round1(indianScaleItem.fiber * fac);
           }
-        } else if (el.dataset.inp === 'indian-scale-qty' && indianScaleItem) {
-          const q = Math.max(0.1, Number(el.value) || 1);
-          const f = el.closest('form');
-          if (f) {
-            f.querySelector('[data-indian-scale-field="calories"]').value = Math.round(indianScaleItem.calories * q);
-            f.querySelector('[data-indian-scale-field="protein"]').value = round1(indianScaleItem.protein * q);
-            f.querySelector('[data-indian-scale-field="carbs"]').value = round1(indianScaleItem.carbs * q);
-            f.querySelector('[data-indian-scale-field="fat"]').value = round1(indianScaleItem.fat * q);
-            const fib = f.querySelector('[data-indian-scale-field="fiber"]');
-            if (fib) fib.value = round1(indianScaleItem.fiber * q);
-          }
+          const pv = document.getElementById('indian-serving-preview');
+          if (pv) pv.innerHTML = 'Logging as: <strong>' + esc(formatUnitServing(indianScaleItem, uObj, q)) + '</strong>';
         } else if (el.dataset.rtName !== undefined && routineModal) {
           routineModal.name = el.value;
         } else if (el.dataset.wkMeta && workoutDraft) {
@@ -2708,20 +2891,17 @@
           d.meals.push(en); scalingItem = null; persist(); render(); toast(`Logged ${q}× "${en.name}" to ${savedMeal}`, 'success', () => { d.meals = d.meals.filter((m) => m.id !== en.id); persist(); });
         }
         else if (kind === 'scale-indian' && indianScaleItem) {
-          const u100 = getBase100Unit(indianScaleItem);
-          const rawGrams = fd.get('grams');
-          const gNum = u100 && rawGrams !== null && rawGrams !== '' ? Math.max(1, round1(rawGrams)) : null;
-          const q = gNum !== null ? gNum / 100 : Math.max(0.1, Number(fd.get('qty')) || 1), d = ensureDay();
-          const servingTxt = gNum !== null
-            ? `${gNum}${u100}${indianScaleItem.isRaw ? ' raw' : ''}`
-            : (q === 1 ? indianScaleItem.serving : `${q}× ${indianScaleItem.serving}`);
+          const uObj = getUnitObj(indianScaleItem, indianScaleUnit);
+          const q = Math.max(0.05, Number(fd.get('uqty')) || Number(indianScaleQty) || uObj.defaultQty);
+          const d = ensureDay();
+          const servingTxt = formatUnitServing(indianScaleItem, uObj, q);
           const en = { id: uid('m'), meal: indianMeal, name: indianScaleItem.name, serving: servingTxt, calories: Math.round(Number(fd.get('calories')) || 0), protein: round1(fd.get('protein')), carbs: round1(fd.get('carbs')), fat: round1(fd.get('fat')), fiber: round1(fd.get('fiber')), sourceIndianFoodId: indianScaleItem.id, createdAt: new Date().toISOString() };
           d.meals.push(en);
           if (fd.get('saveLib')) {
             state.savedFoods.unshift({ id: uid('food'), name: en.name, serving: en.serving, calories: en.calories, protein: en.protein, carbs: en.carbs, fat: en.fat, fiber: en.fiber });
           }
-          indianScaleItem = null; persist(); render();
-          toast(`Added ${q}× "${en.name}" to ${indianMeal}`, 'success', () => { d.meals = d.meals.filter((m) => m.id !== en.id); persist(); });
+          indianScaleItem = null; indianScaleUnit = null; indianScaleQty = 1; persist(); render();
+          toast(`Added ${servingTxt} "${en.name}" to ${indianMeal}`, 'success', () => { d.meals = d.meals.filter((m) => m.id !== en.id); persist(); });
         }
         else if (kind === 'habit-modal') {
           const name = String(fd.get('name') || '').trim(), startRaw = String(fd.get('startAt') || ''), dailyCost = Math.max(0, Number(fd.get('dailyCost')) || 0);
