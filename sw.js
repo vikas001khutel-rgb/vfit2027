@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vfit2027-pwa-v7';
+const CACHE_NAME = 'vfit2027-pwa-v8';
 const BASE = self.location.pathname.replace(/sw\.js$/, '');
 const SHELL = [
   BASE,

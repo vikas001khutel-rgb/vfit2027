@@ -225,7 +225,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=7', { updateViaCache: 'none' }).then((reg) => {
+        navigator.serviceWorker.register('./sw.js?v=8', { updateViaCache: 'none' }).then((reg) => {
           reg.update().catch(() => {});
         }).catch(() => {});
       });
@@ -375,101 +375,272 @@
       const defaultSpend = () => ({ monthlyBudget: 15000, expenses: [] });
       const defaultWorkouts = () => ({ sessions: [], routines: [] });
 
-      const INDIAN_FOOD_CATS = ['All', 'Roti & Rice', 'Dal & Sabzi', 'Protein', 'Breakfast', 'Dairy & Drinks', 'Fruits & Snacks'];
+      const INDIAN_FOOD_CATS = ["All","Roti & Breads","Rice & Meals","Dals & Legumes","Sabzi & Curries","Veg Protein","Non-Veg & Eggs","Breakfast & Tiffin","Raita & Salad","Dairy & Drinks","Fruits","Snacks & Street","Sweets & Extras"];
       const INDIAN_FOOD_DB = [
-        // Roti & Rice
-        { id: 'in_roti', name: 'Wheat Roti / Chapati', cat: 'Roti & Rice', type: 'veg', serving: '1 medium (~35g atta)', calories: 105, protein: 3.5, carbs: 21, fat: 0.7, fiber: 2.8 },
-        { id: 'in_roti_ghee', name: 'Roti with Ghee (1 tsp)', cat: 'Roti & Rice', type: 'veg', serving: '1 medium', calories: 150, protein: 3.5, carbs: 21, fat: 5.7, fiber: 2.8 },
-        { id: 'in_bajra_roti', name: 'Bajra Roti', cat: 'Roti & Rice', type: 'veg', serving: '1 medium (~40g)', calories: 120, protein: 3.8, carbs: 22, fat: 1.8, fiber: 3.6 },
-        { id: 'in_jowar_roti', name: 'Jowar Roti', cat: 'Roti & Rice', type: 'veg', serving: '1 medium (~40g)', calories: 115, protein: 3.5, carbs: 23, fat: 1.0, fiber: 3.2 },
-        { id: 'in_missi_roti', name: 'Besan Missi Roti', cat: 'Roti & Rice', type: 'veg', serving: '1 medium', calories: 145, protein: 6.5, carbs: 20, fat: 4.2, fiber: 3.8 },
-        { id: 'in_multigrain_roti', name: 'Multigrain Roti', cat: 'Roti & Rice', type: 'veg', serving: '1 medium', calories: 115, protein: 4.2, carbs: 20, fat: 1.6, fiber: 3.5 },
-        { id: 'in_makki_roti', name: 'Makki ki Roti', cat: 'Roti & Rice', type: 'veg', serving: '1 medium (~45g)', calories: 145, protein: 3.0, carbs: 28, fat: 2.2, fiber: 3.2 },
-        { id: 'in_white_rice', name: 'Steamed White Rice', cat: 'Roti & Rice', type: 'veg', serving: '1 katori cooked (150g)', calories: 195, protein: 3.8, carbs: 42, fat: 0.4, fiber: 0.6 },
-        { id: 'in_brown_rice', name: 'Brown Rice', cat: 'Roti & Rice', type: 'veg', serving: '1 katori cooked (150g)', calories: 168, protein: 3.8, carbs: 35, fat: 1.4, fiber: 2.7 },
-        { id: 'in_jeera_rice', name: 'Jeera Rice', cat: 'Roti & Rice', type: 'veg', serving: '1 katori (150g)', calories: 230, protein: 4.0, carbs: 41, fat: 5.2, fiber: 0.9 },
-        { id: 'in_veg_pulao', name: 'Veg Pulao', cat: 'Roti & Rice', type: 'veg', serving: '1 katori (180g)', calories: 245, protein: 5.0, carbs: 40, fat: 7.0, fiber: 2.8 },
-        { id: 'in_khichdi', name: 'Moong Dal Khichdi', cat: 'Roti & Rice', type: 'veg', serving: '1 bowl (250g)', calories: 240, protein: 8.5, carbs: 41, fat: 4.2, fiber: 3.5 },
-        // Dal & Sabzi
-        { id: 'in_dal_tadka', name: 'Yellow Dal Tadka (Arhar/Toor)', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (150g)', calories: 165, protein: 7.5, carbs: 22, fat: 5.2, fiber: 4.5 },
-        { id: 'in_moong_dal', name: 'Yellow Moong Dal', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (150g)', calories: 145, protein: 8.0, carbs: 21, fat: 3.2, fiber: 4.2 },
-        { id: 'in_masoor_dal', name: 'Masoor Dal', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (150g)', calories: 150, protein: 8.2, carbs: 22, fat: 3.0, fiber: 4.8 },
-        { id: 'in_chana_dal', name: 'Chana Dal', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (150g)', calories: 175, protein: 8.8, carbs: 24, fat: 4.5, fiber: 5.5 },
-        { id: 'in_dal_makhani', name: 'Dal Makhani (Home-style)', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (180g)', calories: 280, protein: 10.5, carbs: 28, fat: 13.5, fiber: 6.2 },
-        { id: 'in_rajma', name: 'Rajma Masala', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (180g)', calories: 215, protein: 9.5, carbs: 30, fat: 6.2, fiber: 7.5 },
-        { id: 'in_chole', name: 'Chole / Chana Masala', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (180g)', calories: 240, protein: 9.5, carbs: 32, fat: 8.0, fiber: 7.8 },
-        { id: 'in_kala_chana_curry', name: 'Kala Chana Curry', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (180g)', calories: 210, protein: 10.0, carbs: 29, fat: 5.8, fiber: 8.2 },
-        { id: 'in_kadhi', name: 'Kadhi Pakora', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (180g)', calories: 190, protein: 5.5, carbs: 18, fat: 10.5, fiber: 2.2 },
-        { id: 'in_lobiya', name: 'Lobiya / Black-eyed Pea Curry', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (180g)', calories: 195, protein: 9.0, carbs: 28, fat: 5.0, fiber: 6.5 },
-        { id: 'in_soya_curry', name: 'Soya Chunk Curry', cat: 'Dal & Sabzi', type: 'veg', serving: '50g dry cooked', calories: 235, protein: 26.5, carbs: 18, fat: 6.0, fiber: 6.8 },
-        { id: 'in_palak_paneer', name: 'Palak Paneer (Home-style)', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (180g)', calories: 265, protein: 13.5, carbs: 10, fat: 19.0, fiber: 3.2 },
-        { id: 'in_matar_paneer', name: 'Matar Paneer', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (180g)', calories: 290, protein: 13.0, carbs: 16, fat: 19.5, fiber: 3.8 },
-        { id: 'in_kadai_paneer', name: 'Kadai Paneer', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (180g)', calories: 310, protein: 14.0, carbs: 12, fat: 22.5, fiber: 3.0 },
-        { id: 'in_shahi_paneer', name: 'Shahi Paneer (Home-style)', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (180g)', calories: 320, protein: 12.5, carbs: 14, fat: 23.5, fiber: 2.0 },
-        { id: 'in_aloo_gobhi', name: 'Aloo Gobhi', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (150g)', calories: 165, protein: 3.2, carbs: 20, fat: 7.8, fiber: 3.6 },
-        { id: 'in_bhindi', name: 'Bhindi Masala', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (150g)', calories: 135, protein: 2.8, carbs: 14, fat: 7.5, fiber: 4.4 },
-        { id: 'in_lauki', name: 'Lauki / Bottle Gourd Sabzi', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (150g)', calories: 85, protein: 1.8, carbs: 9, fat: 4.5, fiber: 2.6 },
-        { id: 'in_tori', name: 'Tinda / Tori Sabzi', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (150g)', calories: 80, protein: 1.5, carbs: 8, fat: 4.4, fiber: 2.4 },
-        { id: 'in_mix_veg', name: 'Mix Veg Sabzi', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (150g)', calories: 145, protein: 3.5, carbs: 16, fat: 7.2, fiber: 4.0 },
-        { id: 'in_baingan_bharta', name: 'Baingan Bharta', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (150g)', calories: 140, protein: 2.2, carbs: 13, fat: 8.5, fiber: 4.2 },
-        { id: 'in_sarson_saag', name: 'Sarson ka Saag', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (180g)', calories: 155, protein: 5.0, carbs: 12, fat: 9.5, fiber: 5.2 },
-        { id: 'in_kachumber', name: 'Kachumber Salad', cat: 'Dal & Sabzi', type: 'veg', serving: '1 bowl (150g)', calories: 40, protein: 1.5, carbs: 8, fat: 0.3, fiber: 2.5 },
-        // Protein
-        { id: 'in_paneer_raw', name: 'Paneer (Raw, Full-fat)', cat: 'Protein', type: 'veg', serving: '100g', calories: 265, protein: 18.0, carbs: 3.4, fat: 20.0, fiber: 0 },
-        { id: 'in_paneer_lowfat', name: 'Low-Fat Paneer', cat: 'Protein', type: 'veg', serving: '100g', calories: 175, protein: 21.0, carbs: 3.5, fat: 8.5, fiber: 0 },
-        { id: 'in_paneer_bhurji', name: 'Paneer Bhurji', cat: 'Protein', type: 'veg', serving: '1 katori (150g)', calories: 295, protein: 19.0, carbs: 6.0, fat: 21.5, fiber: 1.2 },
-        { id: 'in_soya_boiled', name: 'Soya Chunks (Boiled)', cat: 'Protein', type: 'veg', serving: '50g dry weight', calories: 172, protein: 26.0, carbs: 16.5, fat: 0.3, fiber: 6.5 },
-        { id: 'in_kala_chana_chaat', name: 'Boiled Kala Chana Chaat', cat: 'Protein', type: 'veg', serving: '1 bowl (150g)', calories: 185, protein: 9.5, carbs: 29.0, fat: 3.0, fiber: 8.0 },
-        { id: 'in_sprouts', name: 'Moong Sprouts Salad', cat: 'Protein', type: 'veg', serving: '1 bowl (150g)', calories: 125, protein: 8.5, carbs: 21.0, fat: 0.8, fiber: 5.8 },
-        { id: 'in_tofu', name: 'Tofu (Firm)', cat: 'Protein', type: 'veg', serving: '100g', calories: 115, protein: 13.0, carbs: 2.5, fat: 6.0, fiber: 1.5 },
-        { id: 'in_whey', name: 'Whey Protein (1 Scoop)', cat: 'Protein', type: 'veg', serving: '1 scoop (~30g)', calories: 120, protein: 24.0, carbs: 2.5, fat: 1.5, fiber: 0.5 },
-        { id: 'in_egg_whole', name: 'Boiled Whole Egg', cat: 'Protein', type: 'egg', serving: '1 large egg', calories: 78, protein: 6.3, carbs: 0.6, fat: 5.3, fiber: 0 },
-        { id: 'in_egg_white', name: 'Boiled Egg White', cat: 'Protein', type: 'egg', serving: '1 large egg white', calories: 17, protein: 3.6, carbs: 0.2, fat: 0.1, fiber: 0 },
-        { id: 'in_omelette', name: 'Masala Omelette (2 Eggs)', cat: 'Protein', type: 'egg', serving: '2 eggs, 1 tsp oil', calories: 195, protein: 12.8, carbs: 2.5, fat: 14.8, fiber: 0.6 },
-        { id: 'in_egg_bhurji', name: 'Egg Bhurji (2 Eggs)', cat: 'Protein', type: 'egg', serving: '2 eggs, onion-tomato', calories: 210, protein: 13.0, carbs: 4.5, fat: 15.5, fiber: 1.0 },
-        { id: 'in_chicken_breast', name: 'Chicken Breast (Grilled/Boiled)', cat: 'Protein', type: 'nonveg', serving: '100g cooked', calories: 165, protein: 31.0, carbs: 0, fat: 3.6, fiber: 0 },
-        { id: 'in_chicken_curry', name: 'Chicken Curry (Home-style)', cat: 'Protein', type: 'nonveg', serving: '1 katori (180g)', calories: 255, protein: 26.0, carbs: 6.0, fat: 14.0, fiber: 1.2 },
-        { id: 'in_tandoori_chicken', name: 'Tandoori Chicken', cat: 'Protein', type: 'nonveg', serving: '1 leg/thigh (~150g)', calories: 240, protein: 28.0, carbs: 3.0, fat: 12.5, fiber: 0.5 },
-        { id: 'in_fish_curry', name: 'Fish Curry / Grilled Fish', cat: 'Protein', type: 'nonveg', serving: '150g (Rohu/Basa)', calories: 215, protein: 27.0, carbs: 4.0, fat: 10.0, fiber: 0.5 },
-        // Breakfast
-        { id: 'in_aloo_paratha', name: 'Aloo Paratha', cat: 'Breakfast', type: 'veg', serving: '1 medium (1 tsp ghee)', calories: 265, protein: 5.5, carbs: 38.0, fat: 10.0, fiber: 3.8 },
-        { id: 'in_paneer_paratha', name: 'Paneer Paratha', cat: 'Breakfast', type: 'veg', serving: '1 medium (1 tsp ghee)', calories: 310, protein: 12.0, carbs: 33.0, fat: 14.5, fiber: 3.4 },
-        { id: 'in_gobhi_paratha', name: 'Gobhi Paratha', cat: 'Breakfast', type: 'veg', serving: '1 medium (1 tsp ghee)', calories: 240, protein: 5.5, carbs: 34.0, fat: 9.0, fiber: 4.0 },
-        { id: 'in_plain_paratha', name: 'Methi / Plain Paratha', cat: 'Breakfast', type: 'veg', serving: '1 medium (1 tsp ghee)', calories: 210, protein: 5.0, carbs: 29.0, fat: 8.2, fiber: 3.5 },
-        { id: 'in_besan_chilla', name: 'Besan Chilla', cat: 'Breakfast', type: 'veg', serving: '1 medium (~60g besan)', calories: 175, protein: 8.5, carbs: 22.0, fat: 5.8, fiber: 4.2 },
-        { id: 'in_moong_chilla', name: 'Moong Dal Chilla', cat: 'Breakfast', type: 'veg', serving: '1 medium', calories: 160, protein: 9.0, carbs: 20.0, fat: 4.8, fiber: 3.8 },
-        { id: 'in_poha', name: 'Veg Poha', cat: 'Breakfast', type: 'veg', serving: '1 plate (200g)', calories: 240, protein: 4.5, carbs: 39.0, fat: 7.0, fiber: 3.2 },
-        { id: 'in_upma', name: 'Veg Upma', cat: 'Breakfast', type: 'veg', serving: '1 bowl (200g)', calories: 230, protein: 5.2, carbs: 36.0, fat: 7.2, fiber: 3.0 },
-        { id: 'in_dalia', name: 'Namkeen Dalia (Cracked Wheat)', cat: 'Breakfast', type: 'veg', serving: '1 bowl (250g)', calories: 215, protein: 6.8, carbs: 36.0, fat: 4.8, fiber: 5.8 },
-        { id: 'in_oats_plain', name: 'Plain Rolled Oats (Dry)', cat: 'Breakfast', type: 'veg', serving: '50g dry', calories: 190, protein: 6.5, carbs: 33.5, fat: 3.5, fiber: 5.0 },
-        { id: 'in_oats_masala', name: 'Masala Oats (Dry)', cat: 'Breakfast', type: 'veg', serving: '50g dry', calories: 185, protein: 6.5, carbs: 31.0, fat: 3.8, fiber: 4.8 },
-        { id: 'in_idli_sambar', name: 'Idli + Sambar', cat: 'Breakfast', type: 'veg', serving: '2 idli + 1 katori sambar', calories: 215, protein: 6.5, carbs: 41.0, fat: 2.4, fiber: 3.6 },
-        { id: 'in_dosa_sambar', name: 'Plain Dosa + Sambar', cat: 'Breakfast', type: 'veg', serving: '1 medium dosa + sambar', calories: 240, protein: 6.2, carbs: 38.0, fat: 6.8, fiber: 3.4 },
-        { id: 'in_pb_toast', name: 'Brown Bread + Peanut Butter', cat: 'Breakfast', type: 'veg', serving: '2 slices + 1 tbsp PB', calories: 255, protein: 9.5, carbs: 29.0, fat: 11.2, fiber: 4.6 },
-        // Dairy & Drinks
-        { id: 'in_milk_toned', name: 'Toned Milk', cat: 'Dairy & Drinks', type: 'veg', serving: '1 glass (250ml)', calories: 150, protein: 7.5, carbs: 12.0, fat: 7.5, fiber: 0 },
-        { id: 'in_milk_lowfat', name: 'Double Toned / Low-Fat Milk', cat: 'Dairy & Drinks', type: 'veg', serving: '1 glass (250ml)', calories: 115, protein: 7.5, carbs: 12.0, fat: 3.8, fiber: 0 },
-        { id: 'in_milk_full', name: 'Full Cream Milk', cat: 'Dairy & Drinks', type: 'veg', serving: '1 glass (250ml)', calories: 215, protein: 8.0, carbs: 12.0, fat: 15.0, fiber: 0 },
-        { id: 'in_curd', name: 'Plain Curd / Dahi (Toned)', cat: 'Dairy & Drinks', type: 'veg', serving: '1 katori (150g)', calories: 95, protein: 5.2, carbs: 7.0, fat: 4.8, fiber: 0 },
-        { id: 'in_greek_yogurt', name: 'Greek Yogurt / Hung Curd', cat: 'Dairy & Drinks', type: 'veg', serving: '150g plain', calories: 115, protein: 14.5, carbs: 5.5, fat: 3.5, fiber: 0 },
-        { id: 'in_chaas', name: 'Masala Chaas / Buttermilk', cat: 'Dairy & Drinks', type: 'veg', serving: '1 glass (250ml)', calories: 55, protein: 2.5, carbs: 5.0, fat: 2.6, fiber: 0.3 },
-        { id: 'in_lassi', name: 'Sweet Lassi', cat: 'Dairy & Drinks', type: 'veg', serving: '1 glass (250ml)', calories: 220, protein: 6.0, carbs: 34.0, fat: 6.5, fiber: 0 },
-        { id: 'in_chai', name: 'Milk Chai (1 tsp sugar)', cat: 'Dairy & Drinks', type: 'veg', serving: '1 cup (150ml)', calories: 75, protein: 2.2, carbs: 10.5, fat: 2.5, fiber: 0 },
-        { id: 'in_black_coffee', name: 'Black Coffee (Unsweetened)', cat: 'Dairy & Drinks', type: 'veg', serving: '1 cup', calories: 5, protein: 0.3, carbs: 0, fat: 0, fiber: 0 },
-        { id: 'in_sattu', name: 'Chana Sattu Drink (Namkeen)', cat: 'Dairy & Drinks', type: 'veg', serving: '30g sattu + water', calories: 120, protein: 7.2, carbs: 18.0, fat: 1.8, fiber: 4.2 },
-        // Fruits & Snacks
-        { id: 'in_banana', name: 'Banana / Kela', cat: 'Fruits & Snacks', type: 'veg', serving: '1 medium (~100g)', calories: 95, protein: 1.1, carbs: 23.0, fat: 0.3, fiber: 2.6 },
-        { id: 'in_apple', name: 'Apple / Seb', cat: 'Fruits & Snacks', type: 'veg', serving: '1 medium (~150g)', calories: 80, protein: 0.4, carbs: 21.0, fat: 0.2, fiber: 3.6 },
-        { id: 'in_papaya', name: 'Papaya / Papita', cat: 'Fruits & Snacks', type: 'veg', serving: '1 bowl (150g)', calories: 65, protein: 0.8, carbs: 16.0, fat: 0.3, fiber: 2.6 },
-        { id: 'in_guava', name: 'Guava / Amrood', cat: 'Fruits & Snacks', type: 'veg', serving: '1 medium (~100g)', calories: 68, protein: 2.5, carbs: 14.0, fat: 0.9, fiber: 5.4 },
-        { id: 'in_roasted_chana', name: 'Roasted Chana', cat: 'Fruits & Snacks', type: 'veg', serving: '30g handful', calories: 110, protein: 6.2, carbs: 17.5, fat: 1.8, fiber: 4.6 },
-        { id: 'in_makhana', name: 'Roasted Makhana (1 tsp ghee)', cat: 'Fruits & Snacks', type: 'veg', serving: '1 bowl (25g)', calories: 125, protein: 2.5, carbs: 19.0, fat: 4.6, fiber: 2.2 },
-        { id: 'in_almonds', name: 'Almonds / Badam', cat: 'Fruits & Snacks', type: 'veg', serving: '10 pcs (~12g)', calories: 70, protein: 2.5, carbs: 2.5, fat: 6.0, fiber: 1.5 },
-        { id: 'in_peanuts', name: 'Roasted Peanuts', cat: 'Fruits & Snacks', type: 'veg', serving: '30g', calories: 170, protein: 7.8, carbs: 5.5, fat: 14.5, fiber: 2.6 },
-        { id: 'in_pb', name: 'Peanut Butter', cat: 'Fruits & Snacks', type: 'veg', serving: '1 tbsp (~16g)', calories: 95, protein: 4.0, carbs: 3.2, fat: 8.0, fiber: 1.2 },
-        { id: 'in_chia_flax', name: 'Chia / Flax Seeds', cat: 'Fruits & Snacks', type: 'veg', serving: '1 tbsp (~12g)', calories: 60, protein: 2.2, carbs: 5.0, fat: 3.8, fiber: 4.0 },
-        { id: 'in_ghee', name: 'Desi Ghee', cat: 'Fruits & Snacks', type: 'veg', serving: '1 tsp (5g)', calories: 45, protein: 0, carbs: 0, fat: 5.0, fiber: 0 },
-        { id: 'in_isabgol', name: 'Isabgol / Psyllium Husk', cat: 'Fruits & Snacks', type: 'veg', serving: '1 tbsp (7g)', calories: 20, protein: 0.2, carbs: 5.0, fat: 0, fiber: 5.0 },
+        {"id":"in_roti","name":"Wheat Roti / Phulka / Chapati","cat":"Roti & Breads","type":"veg","serving":"1 medium (~35g atta)","calories":105,"protein":3.5,"carbs":21,"fat":0.7,"fiber":2.8},
+        {"id":"in_roti_small","name":"Small Wheat Roti (Phulka)","cat":"Roti & Breads","type":"veg","serving":"1 small (~25g atta)","calories":78,"protein":2.6,"carbs":15.6,"fat":0.5,"fiber":2.1},
+        {"id":"in_roti_ghee","name":"Wheat Roti with Ghee","cat":"Roti & Breads","type":"veg","serving":"1 medium + 1 tsp ghee","calories":150,"protein":3.5,"carbs":21,"fat":5.7,"fiber":2.8},
+        {"id":"in_tandoori_roti","name":"Tandoori Roti (Plain)","cat":"Roti & Breads","type":"veg","serving":"1 piece (~45g)","calories":125,"protein":3.8,"carbs":24.5,"fat":1,"fiber":2.8},
+        {"id":"in_butter_roti","name":"Butter Tandoori Roti","cat":"Roti & Breads","type":"veg","serving":"1 piece + butter","calories":165,"protein":3.8,"carbs":24.5,"fat":5.6,"fiber":2.8},
+        {"id":"in_rumali_roti","name":"Rumali Roti","cat":"Roti & Breads","type":"veg","serving":"1 large (~60g)","calories":195,"protein":4.8,"carbs":35,"fat":3.8,"fiber":1.4},
+        {"id":"in_bajra_roti","name":"Bajra Roti (Pearl Millet)","cat":"Roti & Breads","type":"veg","serving":"1 medium (~40g)","calories":120,"protein":3.8,"carbs":22,"fat":1.8,"fiber":3.6},
+        {"id":"in_jowar_roti","name":"Jowar Roti (Sorghum)","cat":"Roti & Breads","type":"veg","serving":"1 medium (~40g)","calories":115,"protein":3.5,"carbs":23,"fat":1,"fiber":3.2},
+        {"id":"in_ragi_roti","name":"Ragi Roti (Finger Millet)","cat":"Roti & Breads","type":"veg","serving":"1 medium (~40g)","calories":118,"protein":2.8,"carbs":24,"fat":0.9,"fiber":3.8},
+        {"id":"in_makki_roti","name":"Makki ki Roti (Cornbread)","cat":"Roti & Breads","type":"veg","serving":"1 medium (~45g)","calories":145,"protein":3,"carbs":28,"fat":2.2,"fiber":3.2},
+        {"id":"in_missi_roti","name":"Besan Missi Roti","cat":"Roti & Breads","type":"veg","serving":"1 medium","calories":145,"protein":6.5,"carbs":20,"fat":4.2,"fiber":3.8},
+        {"id":"in_multigrain_roti","name":"Multigrain Roti","cat":"Roti & Breads","type":"veg","serving":"1 medium","calories":115,"protein":4.2,"carbs":20,"fat":1.6,"fiber":3.5},
+        {"id":"in_plain_paratha","name":"Plain Triangular Paratha","cat":"Roti & Breads","type":"veg","serving":"1 medium (1 tsp ghee)","calories":210,"protein":5,"carbs":29,"fat":8.2,"fiber":3.2},
+        {"id":"in_lachha_paratha","name":"Lachha Paratha","cat":"Roti & Breads","type":"veg","serving":"1 medium (~90g)","calories":285,"protein":6.2,"carbs":36,"fat":12.8,"fiber":3},
+        {"id":"in_plain_naan","name":"Plain Naan","cat":"Roti & Breads","type":"veg","serving":"1 piece (~85g)","calories":260,"protein":7.5,"carbs":45,"fat":5.2,"fiber":2},
+        {"id":"in_butter_naan","name":"Butter Naan","cat":"Roti & Breads","type":"veg","serving":"1 piece (~95g)","calories":310,"protein":7.8,"carbs":45,"fat":10.8,"fiber":2},
+        {"id":"in_garlic_naan","name":"Garlic Butter Naan","cat":"Roti & Breads","type":"veg","serving":"1 piece (~100g)","calories":325,"protein":8.2,"carbs":46.5,"fat":11.5,"fiber":2.2},
+        {"id":"in_kulcha_plain","name":"Plain Kulcha","cat":"Roti & Breads","type":"veg","serving":"1 piece (~75g)","calories":225,"protein":6.5,"carbs":40,"fat":4.2,"fiber":1.8},
+        {"id":"in_amritsari_kulcha","name":"Amritsari Aloo Kulcha","cat":"Roti & Breads","type":"veg","serving":"1 piece w/ butter","calories":345,"protein":7.5,"carbs":46,"fat":14.5,"fiber":3.2},
+        {"id":"in_puri","name":"Puri (Fried Wheat)","cat":"Roti & Breads","type":"veg","serving":"1 medium (~30g)","calories":125,"protein":2.4,"carbs":14.5,"fat":6.5,"fiber":1.5},
+        {"id":"in_bhatura","name":"Bhatura (Fried Maida)","cat":"Roti & Breads","type":"veg","serving":"1 piece (~80g)","calories":265,"protein":5.5,"carbs":32,"fat":12.8,"fiber":1.2},
+        {"id":"in_ladi_pav","name":"Ladi Pav (White Bun)","cat":"Roti & Breads","type":"veg","serving":"1 pav (~40g)","calories":115,"protein":3.2,"carbs":21.5,"fat":1.8,"fiber":1},
+        {"id":"in_brown_bread","name":"Whole Wheat Brown Bread","cat":"Roti & Breads","type":"veg","serving":"2 slices (~60g)","calories":155,"protein":5.6,"carbs":28,"fat":2.1,"fiber":3.6},
+        {"id":"in_white_bread","name":"White Bread Slice","cat":"Roti & Breads","type":"veg","serving":"2 slices (~50g)","calories":135,"protein":4,"carbs":26,"fat":1.5,"fiber":1.2},
+        {"id":"in_white_rice","name":"Steamed White Rice","cat":"Rice & Meals","type":"veg","serving":"1 katori cooked (150g)","calories":195,"protein":3.8,"carbs":42,"fat":0.4,"fiber":0.6},
+        {"id":"in_basmati_rice","name":"Boiled Basmati Rice","cat":"Rice & Meals","type":"veg","serving":"1 katori cooked (150g)","calories":182,"protein":3.6,"carbs":39.5,"fat":0.5,"fiber":0.8},
+        {"id":"in_brown_rice","name":"Steamed Brown Rice","cat":"Rice & Meals","type":"veg","serving":"1 katori cooked (150g)","calories":168,"protein":3.8,"carbs":35,"fat":1.4,"fiber":2.7},
+        {"id":"in_jeera_rice","name":"Jeera Rice","cat":"Rice & Meals","type":"veg","serving":"1 katori (150g)","calories":230,"protein":4,"carbs":41,"fat":5.2,"fiber":0.9},
+        {"id":"in_matar_pulao","name":"Matar Pulao (Peas Rice)","cat":"Rice & Meals","type":"veg","serving":"1 katori (170g)","calories":240,"protein":5.2,"carbs":41.5,"fat":5.8,"fiber":2.8},
+        {"id":"in_veg_pulao","name":"Veg Pulao","cat":"Rice & Meals","type":"veg","serving":"1 katori (180g)","calories":245,"protein":5,"carbs":40,"fat":7,"fiber":2.8},
+        {"id":"in_fried_rice","name":"Veg Fried Rice","cat":"Rice & Meals","type":"veg","serving":"1 plate (220g)","calories":330,"protein":6.2,"carbs":52,"fat":10.5,"fiber":3},
+        {"id":"in_chicken_fried_rice","name":"Chicken Fried Rice","cat":"Rice & Meals","type":"nonveg","serving":"1 plate (240g)","calories":385,"protein":18.5,"carbs":50,"fat":12.2,"fiber":2.5},
+        {"id":"in_khichdi","name":"Moong Dal Khichdi","cat":"Rice & Meals","type":"veg","serving":"1 bowl (250g)","calories":240,"protein":8.5,"carbs":41,"fat":4.2,"fiber":3.5},
+        {"id":"in_veg_khichdi","name":"Vegetable Dal Khichdi","cat":"Rice & Meals","type":"veg","serving":"1 bowl (250g)","calories":255,"protein":8.8,"carbs":42,"fat":5.5,"fiber":4.5},
+        {"id":"in_curd_rice","name":"Curd Rice (Thayir Sadam)","cat":"Rice & Meals","type":"veg","serving":"1 bowl (200g)","calories":225,"protein":6.2,"carbs":36,"fat":6,"fiber":1.2},
+        {"id":"in_lemon_rice","name":"Lemon Rice","cat":"Rice & Meals","type":"veg","serving":"1 bowl (200g)","calories":270,"protein":4.8,"carbs":44,"fat":8.2,"fiber":2},
+        {"id":"in_dal_chawal","name":"Dal Chawal Bowl (Home-style)","cat":"Rice & Meals","type":"veg","serving":"1 plate (300g)","calories":360,"protein":11.3,"carbs":64,"fat":5.6,"fiber":5.1},
+        {"id":"in_rajma_chawal","name":"Rajma Chawal Bowl","cat":"Rice & Meals","type":"veg","serving":"1 plate (250g)","calories":395,"protein":12.5,"carbs":65,"fat":6.6,"fiber":10.8},
+        {"id":"in_chole_chawal","name":"Chole Chawal Bowl","cat":"Rice & Meals","type":"veg","serving":"1 plate (300g)","calories":425,"protein":13.4,"carbs":73.5,"fat":8.6,"fiber":9.2},
+        {"id":"in_kadhi_chawal","name":"Kadhi Chawal Bowl","cat":"Rice & Meals","type":"veg","serving":"1 plate (300g)","calories":385,"protein":9.3,"carbs":60,"fat":10.9,"fiber":2.8},
+        {"id":"in_veg_biryani","name":"Veg Biryani","cat":"Rice & Meals","type":"veg","serving":"1 plate (250g)","calories":335,"protein":7.2,"carbs":52,"fat":10.8,"fiber":3.2},
+        {"id":"in_paneer_biryani","name":"Paneer Biryani","cat":"Rice & Meals","type":"veg","serving":"1 plate (250g)","calories":364,"protein":11.3,"carbs":48,"fat":14,"fiber":1.5},
+        {"id":"in_egg_biryani","name":"Egg Biryani","cat":"Rice & Meals","type":"egg","serving":"1 plate (260g)","calories":375,"protein":14,"carbs":48,"fat":13.5,"fiber":1.4},
+        {"id":"in_chicken_biryani","name":"Chicken Biryani","cat":"Rice & Meals","type":"nonveg","serving":"1 plate (250g)","calories":336,"protein":16.1,"carbs":41,"fat":11.5,"fiber":1.2},
+        {"id":"in_mutton_biryani","name":"Mutton Biryani","cat":"Rice & Meals","type":"nonveg","serving":"1 plate (250g)","calories":410,"protein":18.5,"carbs":42,"fat":18.5,"fiber":1.2},
+        {"id":"in_dal_tadka","name":"Yellow Dal Tadka (Arhar/Toor)","cat":"Dals & Legumes","type":"veg","serving":"1 katori (150g)","calories":165,"protein":7.5,"carbs":22,"fat":5.2,"fiber":4.5},
+        {"id":"in_arhar_dal","name":"Simple Arhar / Toor Dal","cat":"Dals & Legumes","type":"veg","serving":"1 katori (150g)","calories":140,"protein":7.4,"carbs":21.5,"fat":2.6,"fiber":4.4},
+        {"id":"in_moong_dal","name":"Yellow Moong Dal","cat":"Dals & Legumes","type":"veg","serving":"1 katori (150g)","calories":145,"protein":8,"carbs":21,"fat":3.2,"fiber":4.2},
+        {"id":"in_green_moong","name":"Sabut Green Moong Dal","cat":"Dals & Legumes","type":"veg","serving":"1 katori (160g)","calories":155,"protein":9.2,"carbs":23,"fat":2.8,"fiber":6.2},
+        {"id":"in_masoor_dal","name":"Masoor Dal (Red Lentil)","cat":"Dals & Legumes","type":"veg","serving":"1 katori (150g)","calories":150,"protein":8.2,"carbs":22,"fat":3,"fiber":4.8},
+        {"id":"in_chana_dal","name":"Chana Dal Tadka","cat":"Dals & Legumes","type":"veg","serving":"1 katori (150g)","calories":175,"protein":8.8,"carbs":24,"fat":4.5,"fiber":5.5},
+        {"id":"in_urad_dal","name":"Kali Urad Dal (Home-style)","cat":"Dals & Legumes","type":"veg","serving":"1 katori (160g)","calories":185,"protein":8.6,"carbs":24,"fat":5.8,"fiber":6},
+        {"id":"in_dal_fry","name":"Dal Fry (Restaurant-style)","cat":"Dals & Legumes","type":"veg","serving":"1 katori (160g)","calories":210,"protein":7.8,"carbs":22.5,"fat":9.8,"fiber":4.6},
+        {"id":"in_dal_makhani","name":"Dal Makhani (Home-style)","cat":"Dals & Legumes","type":"veg","serving":"1 katori (180g)","calories":280,"protein":10.5,"carbs":28,"fat":13.5,"fiber":6.2},
+        {"id":"in_dal_makhani_rest","name":"Dal Makhani (Restaurant)","cat":"Dals & Legumes","type":"veg","serving":"1 katori (180g)","calories":340,"protein":10,"carbs":27,"fat":21,"fiber":5.8},
+        {"id":"in_panchmel_dal","name":"Panchmel / Mix Dal","cat":"Dals & Legumes","type":"veg","serving":"1 katori (160g)","calories":170,"protein":8.5,"carbs":23.5,"fat":4.6,"fiber":5.2},
+        {"id":"in_rajma","name":"Rajma Curry (Healthify ref)","cat":"Dals & Legumes","type":"veg","serving":"1 bowl (250g)","calories":202,"protein":8.7,"carbs":25.3,"fat":6.2,"fiber":10.2},
+        {"id":"in_rajma_katori","name":"Rajma Masala (Thick)","cat":"Dals & Legumes","type":"veg","serving":"1 katori (150g)","calories":185,"protein":7.8,"carbs":25,"fat":5.2,"fiber":7.2},
+        {"id":"in_chole","name":"Chole Sabji (Healthify ref)","cat":"Dals & Legumes","type":"veg","serving":"1 bowl (233g)","calories":358,"protein":14.8,"carbs":48.9,"fat":12.7,"fiber":13.4},
+        {"id":"in_chole_katori","name":"Punjabi Chole (Home-style)","cat":"Dals & Legumes","type":"veg","serving":"1 katori (150g)","calories":231,"protein":9.6,"carbs":31.5,"fat":8.2,"fiber":8.6},
+        {"id":"in_kala_chana_curry","name":"Kala Chana Curry","cat":"Dals & Legumes","type":"veg","serving":"1 katori (180g)","calories":210,"protein":10,"carbs":29,"fat":5.8,"fiber":8.2},
+        {"id":"in_kabuli_boiled","name":"Boiled Kabuli Chana / Chickpeas","cat":"Dals & Legumes","type":"veg","serving":"100g boiled","calories":164,"protein":8.9,"carbs":27.4,"fat":2.6,"fiber":7.6},
+        {"id":"in_lobiya","name":"Lobiya / Black-eyed Pea Curry","cat":"Dals & Legumes","type":"veg","serving":"1 katori (180g)","calories":195,"protein":9,"carbs":28,"fat":5,"fiber":6.5},
+        {"id":"in_kadhi","name":"Kadhi Pakora","cat":"Dals & Legumes","type":"veg","serving":"1 katori (180g)","calories":190,"protein":5.5,"carbs":18,"fat":10.5,"fiber":2.2},
+        {"id":"in_sambar","name":"Sambar","cat":"Dals & Legumes","type":"veg","serving":"1 katori (150g)","calories":95,"protein":4.2,"carbs":13.5,"fat":2.5,"fiber":3.2},
+        {"id":"in_rasam","name":"Tomato Pepper Rasam","cat":"Dals & Legumes","type":"veg","serving":"1 katori (150g)","calories":48,"protein":1.5,"carbs":6.5,"fat":1.8,"fiber":1.2},
+        {"id":"in_aloo_gobhi","name":"Aloo Gobhi","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (150g)","calories":165,"protein":3.2,"carbs":20,"fat":7.8,"fiber":3.6},
+        {"id":"in_aloo_matar","name":"Aloo Matar Curry","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (160g)","calories":175,"protein":4.5,"carbs":23,"fat":7.2,"fiber":4.2},
+        {"id":"in_aloo_jeera","name":"Jeera Aloo","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (140g)","calories":180,"protein":2.8,"carbs":25,"fat":7.5,"fiber":2.8},
+        {"id":"in_aloo_palak","name":"Aloo Palak","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (150g)","calories":135,"protein":3.5,"carbs":16,"fat":6.2,"fiber":3.8},
+        {"id":"in_aloo_tamatar","name":"Aloo Tamatar Sabzi","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (160g)","calories":145,"protein":2.5,"carbs":19.5,"fat":6.4,"fiber":2.8},
+        {"id":"in_methi_aloo","name":"Methi Aloo","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (140g)","calories":155,"protein":3.6,"carbs":17.5,"fat":7.8,"fiber":3.9},
+        {"id":"in_dum_aloo","name":"Kashmiri Dum Aloo","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (180g)","calories":255,"protein":4.2,"carbs":26,"fat":15,"fiber":3.4},
+        {"id":"in_bhindi","name":"Bhindi Masala","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (150g)","calories":135,"protein":2.8,"carbs":14,"fat":7.5,"fiber":4.4},
+        {"id":"in_lauki","name":"Lauki / Ghiya Sabzi","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (150g)","calories":85,"protein":1.8,"carbs":9,"fat":4.5,"fiber":2.6},
+        {"id":"in_tori","name":"Tori / Ridge Gourd Sabzi","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (150g)","calories":80,"protein":1.5,"carbs":8,"fat":4.4,"fiber":2.4},
+        {"id":"in_tinda","name":"Tinda Masala","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (150g)","calories":88,"protein":1.7,"carbs":9.2,"fat":4.8,"fiber":2.6},
+        {"id":"in_parwal","name":"Aloo Parwal Sabzi","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (150g)","calories":130,"protein":2.4,"carbs":15,"fat":6.6,"fiber":3.2},
+        {"id":"in_karela","name":"Karela Sabzi (Bitter Gourd)","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (140g)","calories":110,"protein":2,"carbs":10.5,"fat":6.8,"fiber":3.8},
+        {"id":"in_mix_veg","name":"Mix Veg Sabzi","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (150g)","calories":145,"protein":3.5,"carbs":16,"fat":7.2,"fiber":4},
+        {"id":"in_baingan_bharta","name":"Baingan Bharta","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (150g)","calories":140,"protein":2.2,"carbs":13,"fat":8.5,"fiber":4.2},
+        {"id":"in_cabbage_matar","name":"Patta Gobhi Matar","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (150g)","calories":115,"protein":2.9,"carbs":13,"fat":5.8,"fiber":3.6},
+        {"id":"in_beans_aloo","name":"French Beans Aloo","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (150g)","calories":125,"protein":3,"carbs":14.5,"fat":6.2,"fiber":4},
+        {"id":"in_sarson_saag","name":"Sarson ka Saag","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (180g)","calories":155,"protein":5,"carbs":12,"fat":9.5,"fiber":5.2},
+        {"id":"in_matar_mushroom","name":"Matar Mushroom Curry","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (170g)","calories":170,"protein":6.2,"carbs":14,"fat":9.8,"fiber":3.8},
+        {"id":"in_mushroom_masala","name":"Mushroom Masala","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (160g)","calories":160,"protein":5.2,"carbs":11.5,"fat":10.2,"fiber":2.8},
+        {"id":"in_palak_paneer","name":"Palak Paneer (Home-style)","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (180g)","calories":265,"protein":13.5,"carbs":10,"fat":19,"fiber":3.2},
+        {"id":"in_matar_paneer","name":"Matar Paneer","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (180g)","calories":290,"protein":13,"carbs":16,"fat":19.5,"fiber":3.8},
+        {"id":"in_kadai_paneer","name":"Kadai Paneer","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (180g)","calories":310,"protein":14,"carbs":12,"fat":22.5,"fiber":3},
+        {"id":"in_shahi_paneer","name":"Shahi Paneer (Home-style)","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (180g)","calories":320,"protein":12.5,"carbs":14,"fat":23.5,"fiber":2},
+        {"id":"in_paneer_butter_masala","name":"Paneer Butter Masala","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (180g)","calories":355,"protein":13,"carbs":15,"fat":27,"fiber":2.2},
+        {"id":"in_chilli_paneer","name":"Chilli Paneer (Dry/Gravy)","cat":"Sabzi & Curries","type":"veg","serving":"1 plate (150g)","calories":295,"protein":14.5,"carbs":16,"fat":19.5,"fiber":1.8},
+        {"id":"in_malai_kofta","name":"Malai Kofta","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (180g)","calories":365,"protein":9,"carbs":22,"fat":27,"fiber":2.8},
+        {"id":"in_chana_palak","name":"Chana Palak Curry","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (180g)","calories":205,"protein":9.8,"carbs":25,"fat":7.2,"fiber":7.8},
+        {"id":"in_paneer_raw","name":"Paneer Raw (Full-fat)","cat":"Veg Protein","type":"veg","serving":"100g","calories":265,"protein":18,"carbs":3.4,"fat":20,"fiber":0},
+        {"id":"in_paneer_lowfat","name":"Low-Fat Paneer","cat":"Veg Protein","type":"veg","serving":"100g","calories":175,"protein":21,"carbs":3.5,"fat":8.5,"fiber":0},
+        {"id":"in_paneer_bhurji","name":"Paneer Bhurji","cat":"Veg Protein","type":"veg","serving":"1 katori (150g)","calories":295,"protein":19,"carbs":6,"fat":21.5,"fiber":1.2},
+        {"id":"in_paneer_tikka","name":"Paneer Tikka (Grilled)","cat":"Veg Protein","type":"veg","serving":"6 pieces (~150g)","calories":285,"protein":19.5,"carbs":7.5,"fat":19.5,"fiber":1.2},
+        {"id":"in_soya_boiled","name":"Soya Chunks (Boiled)","cat":"Veg Protein","type":"veg","serving":"50g dry weight","calories":172,"protein":26,"carbs":16.5,"fat":0.3,"fiber":6.5},
+        {"id":"in_soya_curry","name":"Soya Chunk Curry","cat":"Veg Protein","type":"veg","serving":"50g dry cooked","calories":235,"protein":26.5,"carbs":18,"fat":6,"fiber":6.8},
+        {"id":"in_soya_bhurji","name":"Soya Granules Bhurji","cat":"Veg Protein","type":"veg","serving":"50g dry cooked","calories":240,"protein":26,"carbs":17.5,"fat":6.8,"fiber":6.5},
+        {"id":"in_tofu","name":"Tofu (Firm, Raw/Sautéed)","cat":"Veg Protein","type":"veg","serving":"100g","calories":115,"protein":13,"carbs":2.5,"fat":6,"fiber":1.5},
+        {"id":"in_tofu_bhurji","name":"Tofu Bhurji","cat":"Veg Protein","type":"veg","serving":"1 katori (150g)","calories":190,"protein":16.5,"carbs":5.5,"fat":11.2,"fiber":2.4},
+        {"id":"in_kala_chana_chaat","name":"Boiled Kala Chana Chaat","cat":"Veg Protein","type":"veg","serving":"1 bowl (150g)","calories":185,"protein":9.5,"carbs":29,"fat":3,"fiber":8},
+        {"id":"in_sprouts","name":"Moong Sprouts Salad","cat":"Veg Protein","type":"veg","serving":"1 bowl (150g)","calories":125,"protein":8.5,"carbs":21,"fat":0.8,"fiber":5.8},
+        {"id":"in_sprouts_tikki","name":"Mixed Sprouts Chaat","cat":"Veg Protein","type":"veg","serving":"1 bowl (160g)","calories":140,"protein":9,"carbs":23,"fat":1.4,"fiber":6.2},
+        {"id":"in_soya_nuts","name":"Roasted Soya Nuts","cat":"Veg Protein","type":"veg","serving":"30g handful","calories":135,"protein":12.5,"carbs":9,"fat":5.5,"fiber":4.2},
+        {"id":"in_whey_iso","name":"Whey Protein Isolate","cat":"Veg Protein","type":"veg","serving":"1 scoop (~30g)","calories":115,"protein":26,"carbs":1.5,"fat":0.5,"fiber":0},
+        {"id":"in_whey","name":"Whey Protein Concentrate","cat":"Veg Protein","type":"veg","serving":"1 scoop (~30g)","calories":120,"protein":24,"carbs":2.5,"fat":1.5,"fiber":0.5},
+        {"id":"in_plant_pro","name":"Plant / Pea Protein","cat":"Veg Protein","type":"veg","serving":"1 scoop (~35g)","calories":135,"protein":24,"carbs":4,"fat":2,"fiber":2},
+        {"id":"in_egg_whole","name":"Boiled Whole Egg","cat":"Non-Veg & Eggs","type":"egg","serving":"1 large egg","calories":78,"protein":6.3,"carbs":0.6,"fat":5.3,"fiber":0},
+        {"id":"in_egg_white","name":"Boiled Egg White","cat":"Non-Veg & Eggs","type":"egg","serving":"1 large egg white","calories":17,"protein":3.6,"carbs":0.2,"fat":0.1,"fiber":0},
+        {"id":"in_fried_egg","name":"Half-Fry / Fried Egg","cat":"Non-Veg & Eggs","type":"egg","serving":"1 egg, ½ tsp oil","calories":95,"protein":6.3,"carbs":0.6,"fat":7.5,"fiber":0},
+        {"id":"in_omelette","name":"Masala Omelette (2 Eggs)","cat":"Non-Veg & Eggs","type":"egg","serving":"2 eggs, 1 tsp oil","calories":195,"protein":12.8,"carbs":2.5,"fat":14.8,"fiber":0.6},
+        {"id":"in_egg_white_omelette","name":"Egg White Omelette (4 Whites)","cat":"Non-Veg & Eggs","type":"egg","serving":"4 whites + veggies","calories":110,"protein":14.8,"carbs":3.2,"fat":3.8,"fiber":1},
+        {"id":"in_egg_bhurji","name":"Egg Bhurji (2 Eggs)","cat":"Non-Veg & Eggs","type":"egg","serving":"2 eggs, onion-tomato","calories":210,"protein":13,"carbs":4.5,"fat":15.5,"fiber":1},
+        {"id":"in_egg_curry","name":"Egg Curry (2 Eggs)","cat":"Non-Veg & Eggs","type":"egg","serving":"2 eggs + gravy (200g)","calories":265,"protein":14.2,"carbs":9,"fat":18.8,"fiber":1.8},
+        {"id":"in_chicken_breast","name":"Chicken Breast (Grilled/Boiled)","cat":"Non-Veg & Eggs","type":"nonveg","serving":"100g cooked","calories":165,"protein":31,"carbs":0,"fat":3.6,"fiber":0},
+        {"id":"in_chicken_thigh","name":"Chicken Thigh (Boneless Cooked)","cat":"Non-Veg & Eggs","type":"nonveg","serving":"100g cooked","calories":209,"protein":26,"carbs":0,"fat":10.9,"fiber":0},
+        {"id":"in_chicken_masala_fry","name":"Chicken Masala Fry (Healthify ref)","cat":"Non-Veg & Eggs","type":"nonveg","serving":"1 serving (130g)","calories":158,"protein":14.2,"carbs":4.6,"fat":8.9,"fiber":1.5},
+        {"id":"in_chicken_curry","name":"Chicken Curry (Home-style)","cat":"Non-Veg & Eggs","type":"nonveg","serving":"1 katori (180g)","calories":255,"protein":26,"carbs":6,"fat":14,"fiber":1.2},
+        {"id":"in_butter_chicken","name":"Butter Chicken (Murgh Makhani)","cat":"Non-Veg & Eggs","type":"nonveg","serving":"1 katori (180g)","calories":345,"protein":22,"carbs":10,"fat":24,"fiber":1.2},
+        {"id":"in_kadai_chicken","name":"Kadai Chicken","cat":"Non-Veg & Eggs","type":"nonveg","serving":"1 katori (180g)","calories":285,"protein":25,"carbs":7.5,"fat":17,"fiber":1.8},
+        {"id":"in_tandoori_chicken","name":"Tandoori Chicken (Leg/Thigh)","cat":"Non-Veg & Eggs","type":"nonveg","serving":"1 piece (~150g)","calories":240,"protein":28,"carbs":3,"fat":12.5,"fiber":0.5},
+        {"id":"in_chicken_tikka","name":"Chicken Tikka (Grilled)","cat":"Non-Veg & Eggs","type":"nonveg","serving":"6 pieces (~150g)","calories":235,"protein":32,"carbs":4,"fat":9.8,"fiber":0.6},
+        {"id":"in_chicken_malai_tikka","name":"Chicken Malai Tikka","cat":"Non-Veg & Eggs","type":"nonveg","serving":"6 pieces (~150g)","calories":295,"protein":28,"carbs":4.5,"fat":18,"fiber":0.4},
+        {"id":"in_chicken_keema","name":"Chicken Keema Matar","cat":"Non-Veg & Eggs","type":"nonveg","serving":"1 katori (160g)","calories":275,"protein":26.5,"carbs":7,"fat":15.5,"fiber":2},
+        {"id":"in_chicken_soup","name":"Clear Chicken Soup","cat":"Non-Veg & Eggs","type":"nonveg","serving":"1 bowl (250ml)","calories":85,"protein":9.5,"carbs":4,"fat":3.2,"fiber":0.8},
+        {"id":"in_fish_grilled","name":"Grilled Fish (Basa / Rohu)","cat":"Non-Veg & Eggs","type":"nonveg","serving":"100g cooked","calories":140,"protein":22,"carbs":0.5,"fat":5.2,"fiber":0},
+        {"id":"in_fish_curry","name":"Fish Curry (Home-style)","cat":"Non-Veg & Eggs","type":"nonveg","serving":"1 katori (150g)","calories":215,"protein":24,"carbs":4.5,"fat":11,"fiber":0.8},
+        {"id":"in_prawns_cooked","name":"Prawn Curry / Grilled Prawns","cat":"Non-Veg & Eggs","type":"nonveg","serving":"100g prawns cooked","calories":135,"protein":23,"carbs":2,"fat":3.5,"fiber":0.2},
+        {"id":"in_mutton_curry","name":"Mutton Curry (Home-style)","cat":"Non-Veg & Eggs","type":"nonveg","serving":"1 katori (180g)","calories":340,"protein":24,"carbs":6,"fat":24.5,"fiber":1},
+        {"id":"in_mutton_rogan","name":"Mutton Rogan Josh","cat":"Non-Veg & Eggs","type":"nonveg","serving":"1 katori (180g)","calories":365,"protein":25,"carbs":6.5,"fat":26.5,"fiber":1.2},
+        {"id":"in_mutton_keema","name":"Mutton Keema","cat":"Non-Veg & Eggs","type":"nonveg","serving":"1 katori (160g)","calories":355,"protein":24.5,"carbs":5,"fat":26,"fiber":1},
+        {"id":"in_aloo_paratha","name":"Aloo Paratha (Healthify ref)","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium (~100g)","calories":203,"protein":4.8,"carbs":31.2,"fat":6.7,"fiber":4.4},
+        {"id":"in_aloo_paratha_ghee","name":"Aloo Paratha w/ Ghee/Butter","cat":"Breakfast & Tiffin","type":"veg","serving":"1 large + ghee (~120g)","calories":295,"protein":5.8,"carbs":39,"fat":12.8,"fiber":4.2},
+        {"id":"in_paneer_paratha","name":"Paneer Paratha (Healthify ref)","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium (80g)","calories":226,"protein":10.1,"carbs":15.9,"fat":13.7,"fiber":2.4},
+        {"id":"in_gobhi_paratha","name":"Gobhi Paratha","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium (1 tsp ghee)","calories":240,"protein":5.5,"carbs":34,"fat":9,"fiber":4},
+        {"id":"in_pyaz_paratha","name":"Pyaz / Onion Paratha","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium (1 tsp ghee)","calories":235,"protein":5.2,"carbs":33,"fat":9.2,"fiber":3.6},
+        {"id":"in_methi_paratha","name":"Methi Paratha","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium (1 tsp ghee)","calories":210,"protein":5,"carbs":29,"fat":8.2,"fiber":3.8},
+        {"id":"in_mooli_paratha","name":"Mooli / Radish Paratha","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium (1 tsp ghee)","calories":220,"protein":5,"carbs":31.5,"fat":8.4,"fiber":3.8},
+        {"id":"in_sattu_paratha","name":"Sattu Paratha (High Fiber)","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium (~100g)","calories":260,"protein":10.5,"carbs":34,"fat":9,"fiber":6.2},
+        {"id":"in_besan_chilla","name":"Besan Chilla","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium (~60g besan)","calories":175,"protein":8.5,"carbs":22,"fat":5.8,"fiber":4.2},
+        {"id":"in_besan_paneer_chilla","name":"Stuffed Paneer Besan Chilla","cat":"Breakfast & Tiffin","type":"veg","serving":"1 large chilla","calories":275,"protein":16.5,"carbs":23,"fat":13,"fiber":4.4},
+        {"id":"in_moong_chilla","name":"Moong Dal Chilla","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium","calories":160,"protein":9,"carbs":20,"fat":4.8,"fiber":3.8},
+        {"id":"in_oats_chilla","name":"Oats & Veg Chilla","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium","calories":165,"protein":6.8,"carbs":25,"fat":4.2,"fiber":4.5},
+        {"id":"in_suji_chilla","name":"Suji / Rava Chilla","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium","calories":170,"protein":4.8,"carbs":26.5,"fat":5,"fiber":2.2},
+        {"id":"in_poha","name":"Veg Poha (Kanda/Batata)","cat":"Breakfast & Tiffin","type":"veg","serving":"1 plate (200g)","calories":240,"protein":4.5,"carbs":39,"fat":7,"fiber":3.2},
+        {"id":"in_upma","name":"Suji / Veg Upma","cat":"Breakfast & Tiffin","type":"veg","serving":"1 bowl (200g)","calories":230,"protein":5.2,"carbs":36,"fat":7.2,"fiber":3},
+        {"id":"in_vermicelli_upma","name":"Sevaiyan / Vermicelli Upma","cat":"Breakfast & Tiffin","type":"veg","serving":"1 bowl (200g)","calories":235,"protein":5.8,"carbs":38,"fat":6.8,"fiber":2.8},
+        {"id":"in_dalia","name":"Namkeen Dalia (Cracked Wheat)","cat":"Breakfast & Tiffin","type":"veg","serving":"1 bowl (250g)","calories":215,"protein":6.8,"carbs":36,"fat":4.8,"fiber":5.8},
+        {"id":"in_sweet_dalia","name":"Sweet Milk Dalia","cat":"Breakfast & Tiffin","type":"veg","serving":"1 bowl (250g)","calories":260,"protein":8.5,"carbs":42,"fat":6.2,"fiber":4.8},
+        {"id":"in_oats_plain","name":"Plain Rolled Oats (Dry)","cat":"Breakfast & Tiffin","type":"veg","serving":"50g dry","calories":190,"protein":6.5,"carbs":33.5,"fat":3.5,"fiber":5},
+        {"id":"in_oats_masala","name":"Masala Oats (Dry)","cat":"Breakfast & Tiffin","type":"veg","serving":"50g dry","calories":185,"protein":6.5,"carbs":31,"fat":3.8,"fiber":4.8},
+        {"id":"in_idli_sambar","name":"Idli + Sambar","cat":"Breakfast & Tiffin","type":"veg","serving":"2 idli + 1 katori sambar","calories":215,"protein":6.5,"carbs":41,"fat":2.4,"fiber":3.6},
+        {"id":"in_rava_idli","name":"Rava Idli","cat":"Breakfast & Tiffin","type":"veg","serving":"2 medium pieces","calories":190,"protein":5,"carbs":31,"fat":5,"fiber":2.2},
+        {"id":"in_plain_dosa","name":"Plain Dosa (Healthify ref)","cat":"Breakfast & Tiffin","type":"veg","serving":"1 small (60g)","calories":110,"protein":2.7,"carbs":17,"fat":3.5,"fiber":0.9},
+        {"id":"in_masala_dosa","name":"Masala Dosa (Healthify ref)","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium (~180g)","calories":287,"protein":5.8,"carbs":42,"fat":10.6,"fiber":3.2},
+        {"id":"in_uttapam","name":"Onion Tomato Uttapam","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium (~140g)","calories":215,"protein":5.5,"carbs":34,"fat":6.2,"fiber":2.8},
+        {"id":"in_pesarattu","name":"Pesarattu (Green Moong Dosa)","cat":"Breakfast & Tiffin","type":"veg","serving":"1 medium (~100g)","calories":165,"protein":8.2,"carbs":23,"fat":4.5,"fiber":4.4},
+        {"id":"in_bread_omelette","name":"Bread Omelette (2 Eggs + 2 Bread)","cat":"Breakfast & Tiffin","type":"egg","serving":"1 serving","calories":345,"protein":18.2,"carbs":30,"fat":16.5,"fiber":3.2},
+        {"id":"in_pb_toast","name":"Brown Bread + Peanut Butter","cat":"Breakfast & Tiffin","type":"veg","serving":"2 slices + 1 tbsp PB","calories":255,"protein":9.5,"carbs":29,"fat":11.2,"fiber":4.6},
+        {"id":"in_curd_raita","name":"Cucumber / Kheera Raita","cat":"Raita & Salad","type":"veg","serving":"1 katori (150g)","calories":80,"protein":4.5,"carbs":6.8,"fat":3.8,"fiber":0.6},
+        {"id":"in_boondi_raita","name":"Boondi Raita","cat":"Raita & Salad","type":"veg","serving":"1 katori (150g)","calories":135,"protein":5.2,"carbs":12.5,"fat":7,"fiber":0.8},
+        {"id":"in_mix_raita","name":"Mix Veg Raita","cat":"Raita & Salad","type":"veg","serving":"1 katori (150g)","calories":88,"protein":4.6,"carbs":8.2,"fat":3.8,"fiber":1.2},
+        {"id":"in_lauki_raita","name":"Lauki / Bottle Gourd Raita","cat":"Raita & Salad","type":"veg","serving":"1 katori (150g)","calories":75,"protein":4.4,"carbs":7,"fat":3.4,"fiber":1},
+        {"id":"in_kachumber","name":"Kachumber Salad","cat":"Raita & Salad","type":"veg","serving":"1 bowl (150g)","calories":40,"protein":1.5,"carbs":8,"fat":0.3,"fiber":2.5},
+        {"id":"in_green_salad","name":"Indian Green Salad (Mixed)","cat":"Raita & Salad","type":"veg","serving":"1 plate (150g)","calories":38,"protein":1.4,"carbs":7.8,"fat":0.2,"fiber":2.8},
+        {"id":"in_cucumber","name":"Cucumber / Kheera Sliced","cat":"Raita & Salad","type":"veg","serving":"1 medium (~150g)","calories":24,"protein":1,"carbs":5.4,"fat":0.2,"fiber":1},
+        {"id":"in_chickpea_salad","name":"Chickpea Veg Salad","cat":"Raita & Salad","type":"veg","serving":"1 bowl (180g)","calories":195,"protein":8.8,"carbs":29,"fat":4.8,"fiber":7.4},
+        {"id":"in_mint_chutney","name":"Green Mint / Coriander Chutney","cat":"Raita & Salad","type":"veg","serving":"2 tbsp (30g)","calories":18,"protein":0.8,"carbs":3.2,"fat":0.3,"fiber":1.2},
+        {"id":"in_coconut_chutney","name":"Coconut Chutney","cat":"Raita & Salad","type":"veg","serving":"2 tbsp (30g)","calories":68,"protein":1.2,"carbs":3.8,"fat":5.6,"fiber":1.5},
+        {"id":"in_tomato_chutney","name":"Tomato Onion Chutney","cat":"Raita & Salad","type":"veg","serving":"2 tbsp (30g)","calories":30,"protein":0.6,"carbs":4.2,"fat":1.2,"fiber":0.8},
+        {"id":"in_tamarind_chutney","name":"Sweet Tamarind (Imli) Chutney","cat":"Raita & Salad","type":"veg","serving":"2 tbsp (30g)","calories":58,"protein":0.3,"carbs":14.2,"fat":0.1,"fiber":0.8},
+        {"id":"in_pickle","name":"Mixed / Mango Achar (Pickle)","cat":"Raita & Salad","type":"veg","serving":"1 tbsp (15g)","calories":42,"protein":0.4,"carbs":2.2,"fat":3.5,"fiber":0.6},
+        {"id":"in_papad","name":"Roasted Papad","cat":"Raita & Salad","type":"veg","serving":"1 medium piece","calories":42,"protein":2.4,"carbs":7,"fat":0.4,"fiber":1.2},
+        {"id":"in_milk_toned","name":"Toned Milk","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":150,"protein":7.5,"carbs":12,"fat":7.5,"fiber":0},
+        {"id":"in_milk_lowfat","name":"Double Toned / Low-Fat Milk","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":115,"protein":7.5,"carbs":12,"fat":3.8,"fiber":0},
+        {"id":"in_milk_skim","name":"Skimmed Milk","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":88,"protein":8.5,"carbs":12.5,"fat":0.3,"fiber":0},
+        {"id":"in_milk_full","name":"Full Cream Milk","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":215,"protein":8,"carbs":12,"fat":15,"fiber":0},
+        {"id":"in_curd","name":"Plain Curd / Dahi (Toned)","cat":"Dairy & Drinks","type":"veg","serving":"1 katori (150g)","calories":95,"protein":5.2,"carbs":7,"fat":4.8,"fiber":0},
+        {"id":"in_curd_lowfat","name":"Low-Fat Curd / Dahi","cat":"Dairy & Drinks","type":"veg","serving":"1 katori (150g)","calories":68,"protein":5.5,"carbs":7.2,"fat":1.8,"fiber":0},
+        {"id":"in_curd_full","name":"Full-Cream / Buffalo Dahi","cat":"Dairy & Drinks","type":"veg","serving":"1 katori (150g)","calories":135,"protein":5.5,"carbs":6.8,"fat":9.5,"fiber":0},
+        {"id":"in_greek_yogurt","name":"Greek Yogurt / Hung Curd","cat":"Dairy & Drinks","type":"veg","serving":"150g plain","calories":115,"protein":14.5,"carbs":5.5,"fat":3.5,"fiber":0},
+        {"id":"in_chaas","name":"Masala Chaas / Buttermilk","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":55,"protein":2.5,"carbs":5,"fat":2.6,"fiber":0.3},
+        {"id":"in_salted_lassi","name":"Salted Lassi","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":95,"protein":4.8,"carbs":6.8,"fat":5.2,"fiber":0},
+        {"id":"in_lassi","name":"Sweet Lassi","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":220,"protein":6,"carbs":34,"fat":6.5,"fiber":0},
+        {"id":"in_mango_lassi","name":"Mango Lassi","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":245,"protein":5.8,"carbs":41,"fat":6.2,"fiber":1},
+        {"id":"in_chai","name":"Milk Chai (1 tsp sugar)","cat":"Dairy & Drinks","type":"veg","serving":"1 cup (150ml)","calories":75,"protein":2.2,"carbs":10.5,"fat":2.5,"fiber":0},
+        {"id":"in_chai_no_sugar","name":"Milk Chai (No Sugar)","cat":"Dairy & Drinks","type":"veg","serving":"1 cup (150ml)","calories":52,"protein":2.2,"carbs":5.2,"fat":2.5,"fiber":0},
+        {"id":"in_green_tea","name":"Green Tea (Unsweetened)","cat":"Dairy & Drinks","type":"veg","serving":"1 cup","calories":2,"protein":0,"carbs":0.4,"fat":0,"fiber":0},
+        {"id":"in_black_coffee","name":"Black Coffee (Unsweetened)","cat":"Dairy & Drinks","type":"veg","serving":"1 cup","calories":5,"protein":0.3,"carbs":0,"fat":0,"fiber":0},
+        {"id":"in_milk_coffee","name":"Milk Coffee (1 tsp sugar)","cat":"Dairy & Drinks","type":"veg","serving":"1 cup (200ml)","calories":98,"protein":3.8,"carbs":12,"fat":3.8,"fiber":0},
+        {"id":"in_cold_coffee","name":"Cold Coffee (Cafe-style)","cat":"Dairy & Drinks","type":"veg","serving":"1 tall glass (300ml)","calories":215,"protein":6.5,"carbs":31,"fat":7.2,"fiber":0},
+        {"id":"in_sattu","name":"Chana Sattu Drink (Namkeen)","cat":"Dairy & Drinks","type":"veg","serving":"30g sattu + water","calories":120,"protein":7.2,"carbs":18,"fat":1.8,"fiber":4.2},
+        {"id":"in_nimbu_pani","name":"Nimbu Pani (1 tsp sugar)","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":38,"protein":0.2,"carbs":9.2,"fat":0,"fiber":0.2},
+        {"id":"in_coconut_water","name":"Fresh Coconut Water","cat":"Dairy & Drinks","type":"veg","serving":"1 tender (~250ml)","calories":48,"protein":1.8,"carbs":9.2,"fat":0.5,"fiber":2},
+        {"id":"in_sugarcane_juice","name":"Sugarcane Juice (Ganne ka Ras)","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":185,"protein":0.2,"carbs":46,"fat":0,"fiber":0},
+        {"id":"in_banana","name":"Banana / Kela","cat":"Fruits","type":"veg","serving":"1 medium (~100g)","calories":95,"protein":1.1,"carbs":23,"fat":0.3,"fiber":2.6},
+        {"id":"in_apple","name":"Apple / Seb","cat":"Fruits","type":"veg","serving":"1 medium (~150g)","calories":80,"protein":0.4,"carbs":21,"fat":0.2,"fiber":3.6},
+        {"id":"in_papaya","name":"Papaya / Papita","cat":"Fruits","type":"veg","serving":"1 bowl (150g)","calories":65,"protein":0.8,"carbs":16,"fat":0.3,"fiber":2.6},
+        {"id":"in_guava","name":"Guava / Amrood","cat":"Fruits","type":"veg","serving":"1 medium (~100g)","calories":68,"protein":2.5,"carbs":14,"fat":0.9,"fiber":5.4},
+        {"id":"in_orange","name":"Orange / Santra","cat":"Fruits","type":"veg","serving":"1 medium (~130g)","calories":62,"protein":1.2,"carbs":15.4,"fat":0.2,"fiber":3.1},
+        {"id":"in_mosambi","name":"Sweet Lime / Mosambi","cat":"Fruits","type":"veg","serving":"1 medium (~130g)","calories":58,"protein":1,"carbs":14,"fat":0.3,"fiber":2.5},
+        {"id":"in_watermelon","name":"Watermelon / Tarbooj","cat":"Fruits","type":"veg","serving":"1 bowl (200g)","calories":60,"protein":1.2,"carbs":15,"fat":0.3,"fiber":0.8},
+        {"id":"in_muskmelon","name":"Muskmelon / Kharbuja","cat":"Fruits","type":"veg","serving":"1 bowl (200g)","calories":68,"protein":1.6,"carbs":16.4,"fat":0.4,"fiber":1.8},
+        {"id":"in_mango","name":"Mango / Aam","cat":"Fruits","type":"veg","serving":"1 medium (~150g pulp)","calories":98,"protein":1.2,"carbs":24.5,"fat":0.6,"fiber":2.6},
+        {"id":"in_pomegranate","name":"Pomegranate / Anar","cat":"Fruits","type":"veg","serving":"1 katori seeds (100g)","calories":83,"protein":1.7,"carbs":18.7,"fat":1.2,"fiber":4},
+        {"id":"in_grapes","name":"Grapes / Angoor","cat":"Fruits","type":"veg","serving":"1 bowl (100g)","calories":69,"protein":0.7,"carbs":18.1,"fat":0.2,"fiber":0.9},
+        {"id":"in_pear","name":"Pear / Nashpati","cat":"Fruits","type":"veg","serving":"1 medium (~150g)","calories":86,"protein":0.5,"carbs":22.8,"fat":0.2,"fiber":4.6},
+        {"id":"in_kiwi","name":"Kiwi","cat":"Fruits","type":"veg","serving":"1 medium (~75g)","calories":46,"protein":0.9,"carbs":11,"fat":0.4,"fiber":2.3},
+        {"id":"in_chikoo","name":"Chikoo / Sapota","cat":"Fruits","type":"veg","serving":"1 medium (~100g)","calories":83,"protein":0.4,"carbs":20,"fat":1.1,"fiber":5.3},
+        {"id":"in_pineapple","name":"Pineapple / Ananas","cat":"Fruits","type":"veg","serving":"1 bowl (150g)","calories":75,"protein":0.8,"carbs":19.6,"fat":0.2,"fiber":2.1},
+        {"id":"in_jamun","name":"Jamun (Black Plum)","cat":"Fruits","type":"veg","serving":"1 bowl (100g)","calories":60,"protein":0.7,"carbs":14,"fat":0.2,"fiber":1.6},
+        {"id":"in_dates","name":"Dates / Khajoor","cat":"Fruits","type":"veg","serving":"2 medium (~16g)","calories":46,"protein":0.4,"carbs":12,"fat":0,"fiber":1.3},
+        {"id":"in_raisins","name":"Raisins / Kishmish","cat":"Fruits","type":"veg","serving":"1 tbsp (~15g)","calories":45,"protein":0.5,"carbs":11.8,"fat":0.1,"fiber":0.6},
+        {"id":"in_roasted_chana","name":"Roasted Chana (Bhuna Chana)","cat":"Snacks & Street","type":"veg","serving":"30g handful","calories":110,"protein":6.2,"carbs":17.5,"fat":1.8,"fiber":4.6},
+        {"id":"in_makhana","name":"Roasted Makhana (1 tsp ghee)","cat":"Snacks & Street","type":"veg","serving":"1 bowl (25g)","calories":125,"protein":2.5,"carbs":19,"fat":4.6,"fiber":2.2},
+        {"id":"in_bhutta","name":"Roasted Corn / Bhutta","cat":"Snacks & Street","type":"veg","serving":"1 medium cob","calories":95,"protein":3.2,"carbs":19.5,"fat":1.2,"fiber":2.8},
+        {"id":"in_dhokla","name":"Khaman Dhokla (Steamed)","cat":"Snacks & Street","type":"veg","serving":"3 pieces (~100g)","calories":160,"protein":6,"carbs":24,"fat":4.2,"fiber":2.8},
+        {"id":"in_khandvi","name":"Khandvi","cat":"Snacks & Street","type":"veg","serving":"1 plate (~100g)","calories":145,"protein":5.8,"carbs":18,"fat":5.2,"fiber":2},
+        {"id":"in_bhel_puri","name":"Bhel Puri","cat":"Snacks & Street","type":"veg","serving":"1 plate (~120g)","calories":235,"protein":5.2,"carbs":39,"fat":6.8,"fiber":3.4},
+        {"id":"in_pani_puri","name":"Pani Puri / Golgappe","cat":"Snacks & Street","type":"veg","serving":"6 pieces","calories":220,"protein":4,"carbs":34,"fat":7.2,"fiber":2.4},
+        {"id":"in_sev_puri","name":"Sev Puri","cat":"Snacks & Street","type":"veg","serving":"1 plate (6 pcs)","calories":295,"protein":6,"carbs":38,"fat":13,"fiber":3.5},
+        {"id":"in_samosa","name":"Punjabi Samosa","cat":"Snacks & Street","type":"veg","serving":"1 medium piece","calories":270,"protein":4.5,"carbs":32,"fat":14,"fiber":2.6},
+        {"id":"in_bread_pakora","name":"Bread Pakora","cat":"Snacks & Street","type":"veg","serving":"1 piece (~110g)","calories":285,"protein":6.2,"carbs":30,"fat":15.5,"fiber":2.4},
+        {"id":"in_pyaz_pakora","name":"Onion / Pyaz Pakora","cat":"Snacks & Street","type":"veg","serving":"5 pieces (~100g)","calories":275,"protein":5.5,"carbs":25,"fat":17,"fiber":3.2},
+        {"id":"in_paneer_pakora","name":"Paneer Pakora","cat":"Snacks & Street","type":"veg","serving":"4 pieces (~120g)","calories":325,"protein":13.5,"carbs":16,"fat":23,"fiber":1.5},
+        {"id":"in_aloo_tikki","name":"Aloo Tikki (Street)","cat":"Snacks & Street","type":"veg","serving":"2 pieces (~120g)","calories":255,"protein":3.8,"carbs":34,"fat":11.5,"fiber":3.4},
+        {"id":"in_pav_bhaji","name":"Pav Bhaji (Healthify ref)","cat":"Snacks & Street","type":"veg","serving":"1 plate (2 pav + 240g)","calories":382,"protein":8.3,"carbs":61.3,"fat":11.7,"fiber":5.2},
+        {"id":"in_pav_bhaji_butter","name":"Pav Bhaji (Extra Butter Street)","cat":"Snacks & Street","type":"veg","serving":"1 plate","calories":480,"protein":8.5,"carbs":62,"fat":22,"fiber":5.2},
+        {"id":"in_vada_pav","name":"Vada Pav","cat":"Snacks & Street","type":"veg","serving":"1 piece","calories":295,"protein":6,"carbs":41,"fat":11.8,"fiber":3},
+        {"id":"in_chole_bhature","name":"Chole Bhature (Healthify ref)","cat":"Snacks & Street","type":"veg","serving":"1 plate (2 bhatura+chole)","calories":760,"protein":17.8,"carbs":92.8,"fat":35.6,"fiber":11},
+        {"id":"in_veg_momos","name":"Steamed Veg Momos","cat":"Snacks & Street","type":"veg","serving":"6 pieces","calories":225,"protein":6.5,"carbs":39,"fat":4.8,"fiber":3.2},
+        {"id":"in_chicken_momos","name":"Steamed Chicken Momos","cat":"Snacks & Street","type":"nonveg","serving":"6 pieces","calories":270,"protein":16.5,"carbs":33,"fat":7.8,"fiber":1.8},
+        {"id":"in_veg_sandwich","name":"Veg Chutney Sandwich (Grilled)","cat":"Snacks & Street","type":"veg","serving":"1 sandwich (2 slices)","calories":240,"protein":6.2,"carbs":34,"fat":8.8,"fiber":3.8},
+        {"id":"in_paneer_roll","name":"Paneer Kathi Roll","cat":"Snacks & Street","type":"veg","serving":"1 roll (~180g)","calories":385,"protein":16.5,"carbs":42,"fat":16.5,"fiber":3.2},
+        {"id":"in_egg_roll","name":"Double Egg Kathi Roll","cat":"Snacks & Street","type":"egg","serving":"1 roll (~190g)","calories":375,"protein":15.8,"carbs":40,"fat":16.8,"fiber":2.2},
+        {"id":"in_maggi","name":"Masala Instant Noodles (1 Pack)","cat":"Snacks & Street","type":"veg","serving":"1 packet (~70g dry)","calories":310,"protein":6.8,"carbs":44,"fat":11.8,"fiber":2.5},
+        {"id":"in_popcorn","name":"Air-Popped Popcorn","cat":"Snacks & Street","type":"veg","serving":"1 large bowl (30g)","calories":115,"protein":3.6,"carbs":22,"fat":1.2,"fiber":4.2},
+        {"id":"in_almonds","name":"Almonds / Badam","cat":"Snacks & Street","type":"veg","serving":"10 pcs (~12g)","calories":70,"protein":2.5,"carbs":2.5,"fat":6,"fiber":1.5},
+        {"id":"in_walnuts","name":"Walnuts / Akhrot","cat":"Snacks & Street","type":"veg","serving":"4 halves (~14g)","calories":92,"protein":2.1,"carbs":1.9,"fat":9.1,"fiber":0.9},
+        {"id":"in_cashews","name":"Cashews / Kaju","cat":"Snacks & Street","type":"veg","serving":"10 pcs (~15g)","calories":85,"protein":2.7,"carbs":4.5,"fat":6.6,"fiber":0.5},
+        {"id":"in_peanuts","name":"Roasted Peanuts","cat":"Snacks & Street","type":"veg","serving":"30g handful","calories":170,"protein":7.8,"carbs":5.5,"fat":14.5,"fiber":2.6},
+        {"id":"in_chia_flax","name":"Chia / Flax Seeds","cat":"Snacks & Street","type":"veg","serving":"1 tbsp (~12g)","calories":60,"protein":2.2,"carbs":5,"fat":3.8,"fiber":4},
+        {"id":"in_pumpkin_seeds","name":"Pumpkin Seeds","cat":"Snacks & Street","type":"veg","serving":"1 tbsp (~15g)","calories":85,"protein":4.5,"carbs":1.8,"fat":7,"fiber":1},
+        {"id":"in_gulab_jamun","name":"Gulab Jamun (Healthify ref)","cat":"Sweets & Extras","type":"veg","serving":"1 medium piece","calories":150,"protein":2.2,"carbs":22,"fat":6,"fiber":0.2},
+        {"id":"in_rasgulla","name":"Rasgulla","cat":"Sweets & Extras","type":"veg","serving":"1 medium piece","calories":120,"protein":2.8,"carbs":24.5,"fat":1.4,"fiber":0},
+        {"id":"in_jalebi","name":"Jalebi","cat":"Sweets & Extras","type":"veg","serving":"2 medium spirals (~50g)","calories":185,"protein":1.5,"carbs":34,"fat":5.2,"fiber":0.4},
+        {"id":"in_besan_ladoo","name":"Besan Ladoo","cat":"Sweets & Extras","type":"veg","serving":"1 medium (~40g)","calories":195,"protein":4.2,"carbs":22,"fat":10.2,"fiber":1.5},
+        {"id":"in_motichoor_ladoo","name":"Motichoor / Boondi Ladoo","cat":"Sweets & Extras","type":"veg","serving":"1 medium (~40g)","calories":165,"protein":2.5,"carbs":25,"fat":6.2,"fiber":0.8},
+        {"id":"in_kaju_katli","name":"Kaju Katli","cat":"Sweets & Extras","type":"veg","serving":"1 piece (~20g)","calories":95,"protein":2.2,"carbs":10.5,"fat":5,"fiber":0.3},
+        {"id":"in_sooji_halwa","name":"Sooji Halwa","cat":"Sweets & Extras","type":"veg","serving":"1 katori (~100g)","calories":255,"protein":3.2,"carbs":34,"fat":11.8,"fiber":1},
+        {"id":"in_gajar_halwa","name":"Gajar ka Halwa","cat":"Sweets & Extras","type":"veg","serving":"1 katori (~120g)","calories":240,"protein":4,"carbs":31,"fat":11.2,"fiber":2.4},
+        {"id":"in_kheer","name":"Rice Kheer","cat":"Sweets & Extras","type":"veg","serving":"1 katori (~150g)","calories":195,"protein":5,"carbs":29,"fat":6.5,"fiber":0.4},
+        {"id":"in_dark_choc","name":"Dark Chocolate (70%+)","cat":"Sweets & Extras","type":"veg","serving":"2 squares (~20g)","calories":118,"protein":1.6,"carbs":9.2,"fat":8.4,"fiber":2.2},
+        {"id":"in_pb","name":"Peanut Butter (Unsweetened)","cat":"Sweets & Extras","type":"veg","serving":"1 tbsp (~16g)","calories":95,"protein":4,"carbs":3.2,"fat":8,"fiber":1.2},
+        {"id":"in_ghee","name":"Desi Ghee","cat":"Sweets & Extras","type":"veg","serving":"1 tsp (5g)","calories":45,"protein":0,"carbs":0,"fat":5,"fiber":0},
+        {"id":"in_oil","name":"Mustard / Cooking Oil","cat":"Sweets & Extras","type":"veg","serving":"1 tsp (5ml)","calories":45,"protein":0,"carbs":0,"fat":5,"fiber":0},
+        {"id":"in_butter","name":"Butter (Amul / Salted)","cat":"Sweets & Extras","type":"veg","serving":"1 tsp (5g)","calories":36,"protein":0,"carbs":0,"fat":4.1,"fiber":0},
+        {"id":"in_honey","name":"Honey / Shahad","cat":"Sweets & Extras","type":"veg","serving":"1 tsp (7g)","calories":21,"protein":0,"carbs":5.7,"fat":0,"fiber":0},
+        {"id":"in_jaggery","name":"Jaggery / Gud","cat":"Sweets & Extras","type":"veg","serving":"1 tbsp (~15g)","calories":57,"protein":0.1,"carbs":14.5,"fat":0,"fiber":0},
+        {"id":"in_sugar","name":"White Sugar","cat":"Sweets & Extras","type":"veg","serving":"1 tsp (5g)","calories":20,"protein":0,"carbs":5,"fat":0,"fiber":0},
+        {"id":"in_isabgol","name":"Isabgol / Psyllium Husk","cat":"Sweets & Extras","type":"veg","serving":"1 tbsp (7g)","calories":20,"protein":0.2,"carbs":5,"fat":0,"fiber":5},
       ];
 
       const defaultState = () => ({
@@ -711,7 +882,7 @@
       // UI state
       let activeTab = 'home', selectedDate = todayKey(), drawerOpen = false, savedDrawerOpen = false;
       let savedSearch = '', savedMeal = 'Lunch', scalingItem = null, editSavedItem = null;
-      let indianDrawerOpen = false, indianSearch = '', indianCat = 'All', indianDietType = 'all', indianMeal = 'Lunch', indianScaleItem = null;
+      let indianDrawerOpen = false, indianSearch = '', indianCat = 'All', indianDietType = 'all', indianTag = 'all', indianMeal = 'Lunch', indianScaleItem = null;
       let mealModal = null, weightModal = null, confirmModal = null, pinModalOpen = false;
       let habitModal = null, urgeModal = null, expenseModal = null, measModal = null;
       let routineModal = null; // { id?, name, exercises: [{ id, name, mode }], newExName }
@@ -950,7 +1121,7 @@
         const dup = (d.copyYesterdayDatesUsed || []).includes(yKey);
         return `<div class="stack">
           <div class="stack-sm">
-            <div><h1 class="h1">Diet, Indian DB &amp; Fiber</h1><p class="sub">Built-in North Indian food macros (${INDIAN_FOOD_DB.length} items) + manual logging + Saved Foods.</p></div>
+            <div><h1 class="h1">Diet, Indian DB &amp; Fiber</h1><p class="sub">HealthifyMe-ref Indian food database (${INDIAN_FOOD_DB.length} items, with Fiber) + manual logging.</p></div>
             ${dateBar(`<div class="row">
               <button data-act="open-indian-db" class="vf-btn vf-btn-sm vf-btn-primary">${ic('search', 14)} Indian Food DB</button>
               <button data-act="open-add-meal" class="vf-btn vf-btn-sm vf-btn-secondary">${ic('plus', 14)} Manual</button>
@@ -1493,18 +1664,35 @@
       }
 
       function renderIndianListHtml() {
-        const q = indianSearch.trim().toLowerCase();
+        const tokens = indianSearch.trim().toLowerCase().split(/\s+/).filter(Boolean);
         const filt = INDIAN_FOOD_DB.filter((f) => {
           if (indianCat !== 'All' && f.cat !== indianCat) return false;
           if (indianDietType !== 'all' && f.type !== indianDietType) return false;
-          if (!q) return true;
-          return f.name.toLowerCase().includes(q) || f.cat.toLowerCase().includes(q) || f.serving.toLowerCase().includes(q);
+          if (indianTag === 'hp' && f.protein < 12) return false;
+          if (indianTag === 'hf' && f.fiber < 5) return false;
+          if (indianTag === 'lowcal' && f.calories > 150) return false;
+          if (!tokens.length) return true;
+          const hay = (f.name + ' ' + f.cat + ' ' + f.serving).toLowerCase();
+          return tokens.every((tk) => hay.includes(tk));
         });
-        if (!filt.length) return `<div class="vf-card" style="text-align:center;border-style:dashed;color:var(--vf-text-m);font-size:12px">No matching foods for "${esc(indianSearch)}". Try another keyword or switch category to All.</div>`;
-        return filt.map((f) => `<div class="vf-card stack-sm" style="background:var(--vf-canvas);padding:11px 12px">
+        if (tokens.length) {
+          const lead = tokens[0];
+          filt.sort((a, b) => {
+            const ap = a.name.toLowerCase().startsWith(lead) ? 0 : 1;
+            const bp = b.name.toLowerCase().startsWith(lead) ? 0 : 1;
+            return ap !== bp ? ap - bp : a.name.localeCompare(b.name);
+          });
+        }
+        const countBar = `<div class="between" style="font-size:11px;color:var(--vf-text-m);padding:2px 2px"><span>Showing <strong style="color:var(--vf-text)">${filt.length}</strong> of ${INDIAN_FOOD_DB.length} foods</span><span>HealthifyMe-ref portions</span></div>`;
+        if (!filt.length) return countBar + `<div class="vf-card" style="text-align:center;border-style:dashed;color:var(--vf-text-m);font-size:12px">No matching foods for "${esc(indianSearch)}". Clear filters or switch category to All.</div>`;
+        return countBar + filt.map((f) => {
+          const badges = [];
+          if (f.protein >= 12) badges.push('<span class="vf-pill" style="font-size:9px;background:var(--vf-indigo-soft);color:var(--vf-indigo-ink);font-weight:700">HP</span>');
+          if (f.fiber >= 5) badges.push('<span class="vf-pill" style="font-size:9px;background:var(--vf-teal-soft);color:var(--vf-teal-ink);font-weight:700">HF</span>');
+          return `<div class="vf-card stack-sm" style="background:var(--vf-canvas);padding:11px 12px">
           <div class="between-top">
             <div style="min-width:0">
-              <div class="row" style="gap:6px;flex-wrap:nowrap"><span class="diet-dot ${f.type}" title="${f.type}"></span><strong style="font-size:13px">${esc(f.name)}</strong></div>
+              <div class="row" style="gap:6px;flex-wrap:wrap"><span class="diet-dot ${f.type}" title="${f.type}"></span><strong style="font-size:13px">${esc(f.name)}</strong>${badges.join('')}</div>
               <div class="sub tabular-nums" style="margin-top:3px">${esc(f.serving)} · <strong>${f.calories} kcal</strong></div>
               <div class="row tabular-nums" style="gap:8px;font-size:11px;margin-top:4px">
                 <span style="color:var(--vf-indigo);font-weight:600">P ${f.protein}g</span>
@@ -1519,7 +1707,8 @@
             <button data-act="log-indian" data-id="${f.id}" class="vf-btn vf-btn-sm vf-btn-primary">1-Tap → ${indianMeal}</button>
             <button data-act="scale-indian-open" data-id="${f.id}" class="vf-btn vf-btn-sm vf-btn-muted">Scale Qty</button>
           </div>
-        </div>`).join('');
+        </div>`;
+        }).join('');
       }
 
       function renderModals() {
@@ -1657,7 +1846,7 @@
         if (indianDrawerOpen) {
           out += `<div class="vf-drawer-wrap" data-overlay="indian"><div class="vf-drawer-right stack-sm">
             <div class="between-top">
-              <div><h3 class="h2">North Indian Food DB</h3><p class="sub">${INDIAN_FOOD_DB.length} everyday foods · home-cooked estimates (with Fiber)</p></div>
+              <div><h3 class="h2">Indian Food DB (${INDIAN_FOOD_DB.length})</h3><p class="sub">North &amp; pan-Indian · HealthifyMe-ref portions + Fiber</p></div>
               <button data-act="close-indian" class="icon-btn">${ic('x')}</button>
             </div>
             <input data-inp="indian-search" value="${esc(indianSearch)}" placeholder="Search roti, dal, paneer, paratha, egg, sattu..." class="vf-input" />
@@ -1665,12 +1854,13 @@
               <div class="between" style="font-size:11px;color:var(--vf-text-m)"><strong style="text-transform:uppercase;letter-spacing:.03em">Log to Meal</strong></div>
               <div class="row" style="gap:6px">${MEAL_TYPES.map((m) => `<button data-act="indian-meal" data-val="${m}" class="chip ${indianMeal === m ? 'on' : ''}">${m}</button>`).join('')}</div>
               <div class="row" style="gap:6px">${[['all', 'All'], ['veg', 'Veg'], ['egg', 'Egg'], ['nonveg', 'Non-Veg']].map(([v, l]) => `<button data-act="indian-type" data-val="${v}" class="chip-sm" style="${indianDietType === v ? 'background:var(--vf-indigo-soft);color:var(--vf-indigo-ink);border-color:rgba(99,102,241,0.35);font-weight:600' : ''}">${l}</button>`).join('')}</div>
+              <div class="row" style="gap:6px">${[['all', 'All Goals'], ['hp', 'High Protein (12g+)'], ['hf', 'High Fiber (5g+)'], ['lowcal', 'Low Cal (≤150)']].map(([v, l]) => `<button data-act="indian-tag" data-val="${v}" class="chip-sm" style="${indianTag === v ? 'background:var(--vf-teal-soft);color:var(--vf-teal-ink);border-color:rgba(20,184,166,0.4);font-weight:600' : ''}">${l}</button>`).join('')}</div>
               <div class="cat-scroll">${INDIAN_FOOD_CATS.map((c) => `<button data-act="indian-cat" data-val="${esc(c)}" class="chip ${indianCat === c ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>
             </div>
             ${indianScaleItem ? `<form data-form="scale-indian" class="vf-card stack-sm" style="background:var(--vf-teal-soft);border-color:rgba(20,184,166,0.38)">
               <div class="between"><strong style="font-size:12px">Scale "${esc(indianScaleItem.name)}" → ${indianMeal}</strong><button type="button" data-act="cancel-indian-scale" class="icon-btn" style="width:28px;height:28px">${ic('x', 13)}</button></div>
               <div class="sub">${esc(indianScaleItem.serving)} (1×)</div>
-              <div class="row" style="gap:6px">${[0.5, 1, 1.5, 2, 3].map((q) => `<button type="button" data-act="indian-qty-chip" data-val="${q}" class="chip-sm">${q}×</button>`).join('')}</div>
+              <div class="row" style="gap:6px">${[0.5, 1, 1.5, 2, 3, 4].map((q) => `<button type="button" data-act="indian-qty-chip" data-val="${q}" class="chip-sm">${q}×</button>`).join('')}</div>
               <label class="field">Quantity multiplier<input name="qty" data-inp="indian-scale-qty" inputmode="decimal" value="1" class="vf-input tabular-nums" /></label>
               <div class="grid-5">
                 <label class="field">Kcal<input name="calories" data-indian-scale-field="calories" inputmode="numeric" value="${indianScaleItem.calories}" class="vf-input tabular-nums" /></label>
@@ -1730,7 +1920,7 @@
           <div style="width:34px;height:34px;border-radius:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald);display:flex;align-items:center;justify-content:center">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M4.5 6.5L10.5 18.5L19.5 6.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="17.5" r="2.2" fill="#6366F1"/></svg>
           </div>
-          <div><div style="font-weight:700;font-size:15px">Vfit2027</div><div style="font-size:11px;color:var(--vf-text-m)">v7 · Indian Diet &amp; Fiber</div></div>
+          <div><div style="font-weight:700;font-size:15px">Vfit2027</div><div style="font-size:11px;color:var(--vf-text-m)">v8 · 264 Indian Foods</div></div>
         </div>`;
         const footer = `<div class="stack-sm" style="padding:12px;border-top:1px solid var(--vf-border)">
           <button data-act="toggle-blur" class="vf-btn vf-btn-sm ${state.settings.privacyBlurActive ? 'vf-btn-amber' : 'vf-btn-secondary'}" style="width:100%;justify-content:space-between"><span class="row" style="gap:6px">${ic(state.settings.privacyBlurActive ? 'eyeOff' : 'eye', 14)} Privacy Blur</span><span>${state.settings.privacyBlurActive ? 'ON' : 'OFF'}</span></button>
@@ -1740,10 +1930,10 @@
 
         root.innerHTML = `
           <aside class="vf-sidebar">${brand}<nav style="flex:1;padding:10px;overflow-y:auto" class="stack-sm">${navHtml}</nav>${footer}</aside>
-          ${drawerOpen ? `<div class="vf-drawer-wrap" data-overlay="drawer"><div class="vf-drawer-left"><div class="between" style="padding:12px 14px;border-bottom:1px solid var(--vf-border)"><strong>Vfit2027 v7</strong><button data-act="close-drawer" class="icon-btn">${ic('x')}</button></div><nav style="flex:1;padding:10px;overflow-y:auto">${navHtml}</nav>${footer}</div><div style="flex:1" data-act="close-drawer"></div></div>` : ''}
+          ${drawerOpen ? `<div class="vf-drawer-wrap" data-overlay="drawer"><div class="vf-drawer-left"><div class="between" style="padding:12px 14px;border-bottom:1px solid var(--vf-border)"><strong>Vfit2027 v8</strong><button data-act="close-drawer" class="icon-btn">${ic('x')}</button></div><nav style="flex:1;padding:10px;overflow-y:auto">${navHtml}</nav>${footer}</div><div style="flex:1" data-act="close-drawer"></div></div>` : ''}
           <div class="vf-main-col">
             <header class="vf-topbar">
-              <div class="row"><button data-act="open-drawer" class="icon-btn">${ic('menu', 20)}</button><strong>Vfit2027</strong><span class="vf-pill" style="font-size:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald-ink)">v7</span></div>
+              <div class="row"><button data-act="open-drawer" class="icon-btn">${ic('menu', 20)}</button><strong>Vfit2027</strong><span class="vf-pill" style="font-size:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald-ink)">v8</span></div>
               <button data-act="toggle-blur" class="vf-btn vf-btn-sm ${state.settings.privacyBlurActive ? 'vf-btn-amber' : 'vf-btn-secondary'}">${ic(state.settings.privacyBlurActive ? 'eyeOff' : 'eye', 14)} ${state.settings.privacyBlurActive ? 'Blurred' : 'Blur'}</button>
             </header>
             <main class="vf-main">${main}</main>
@@ -1839,6 +2029,7 @@
         else if (act === 'indian-meal') { indianMeal = el.dataset.val; render(); }
         else if (act === 'indian-cat') { indianCat = el.dataset.val; render(); }
         else if (act === 'indian-type') { indianDietType = el.dataset.val; render(); }
+        else if (act === 'indian-tag') { indianTag = el.dataset.val; render(); }
         else if (act === 'log-indian') {
           const f = INDIAN_FOOD_DB.find((x) => x.id === el.dataset.id); if (!f) return;
           const d = ensureDay();
