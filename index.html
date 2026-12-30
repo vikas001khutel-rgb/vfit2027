@@ -225,7 +225,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=9', { updateViaCache: 'none' }).then((reg) => {
+        navigator.serviceWorker.register('./sw.js?v=10', { updateViaCache: 'none' }).then((reg) => {
           reg.update().catch(() => {});
         }).catch(() => {});
       });
@@ -375,7 +375,7 @@
       const defaultSpend = () => ({ monthlyBudget: 15000, expenses: [] });
       const defaultWorkouts = () => ({ sessions: [], routines: [] });
 
-      const INDIAN_FOOD_CATS = ["All","Raw Vegetables","Fruits","Dry Fruits & Seeds","Veg Protein","Non-Veg & Eggs","Breakfast & Tiffin","Roti & Breads","Rice & Meals","Dals & Legumes","Sabzi & Curries","Raita & Salad","Dairy & Drinks","Snacks & Street","Sweets & Extras"];
+      const INDIAN_FOOD_CATS = ["All","Raw Ingredients (100g)","Raw Vegetables","Fruits","Dry Fruits & Seeds","Veg Protein","Non-Veg & Eggs","Breakfast & Tiffin","Roti & Breads","Rice & Meals","Dals & Legumes","Sabzi & Curries","Raita & Salad","Dairy & Drinks","Snacks & Street","Sweets & Extras"];
       const INDIAN_FOOD_DB = [
         {"id":"in_roti","name":"Wheat Roti / Phulka / Chapati","cat":"Roti & Breads","type":"veg","serving":"1 medium (~35g atta)","calories":105,"protein":3.5,"carbs":21,"fat":0.7,"fiber":2.8},
         {"id":"in_roti_small","name":"Small Wheat Roti (Phulka)","cat":"Roti & Breads","type":"veg","serving":"1 small (~25g atta)","calories":78,"protein":2.6,"carbs":15.6,"fat":0.5,"fiber":2.1},
@@ -471,14 +471,14 @@
         {"id":"in_chilli_paneer","name":"Chilli Paneer (Dry/Gravy)","cat":"Sabzi & Curries","type":"veg","serving":"1 plate (150g)","calories":295,"protein":14.5,"carbs":16,"fat":19.5,"fiber":1.8},
         {"id":"in_malai_kofta","name":"Malai Kofta","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (180g)","calories":365,"protein":9,"carbs":22,"fat":27,"fiber":2.8},
         {"id":"in_chana_palak","name":"Chana Palak Curry","cat":"Sabzi & Curries","type":"veg","serving":"1 katori (180g)","calories":205,"protein":9.8,"carbs":25,"fat":7.2,"fiber":7.8},
-        {"id":"in_paneer_raw","name":"Paneer Raw (Full-fat)","cat":"Veg Protein","type":"veg","serving":"100g","calories":265,"protein":18,"carbs":3.4,"fat":20,"fiber":0},
-        {"id":"in_paneer_lowfat","name":"Low-Fat Paneer","cat":"Veg Protein","type":"veg","serving":"100g","calories":175,"protein":21,"carbs":3.5,"fat":8.5,"fiber":0},
+        {"id":"in_paneer_raw","name":"Paneer Raw (Full-fat)","cat":"Veg Protein","type":"veg","serving":"100g","calories":265,"protein":18,"carbs":3.4,"fat":20,"fiber":0,"isRaw":true},
+        {"id":"in_paneer_lowfat","name":"Low-Fat Paneer","cat":"Veg Protein","type":"veg","serving":"100g","calories":175,"protein":21,"carbs":3.5,"fat":8.5,"fiber":0,"isRaw":true},
         {"id":"in_paneer_bhurji","name":"Paneer Bhurji","cat":"Veg Protein","type":"veg","serving":"1 katori (150g)","calories":295,"protein":19,"carbs":6,"fat":21.5,"fiber":1.2},
         {"id":"in_paneer_tikka","name":"Paneer Tikka (Grilled)","cat":"Veg Protein","type":"veg","serving":"6 pieces (~150g)","calories":285,"protein":19.5,"carbs":7.5,"fat":19.5,"fiber":1.2},
-        {"id":"in_soya_boiled","name":"Soya Chunks (Boiled)","cat":"Veg Protein","type":"veg","serving":"50g dry weight","calories":172,"protein":26,"carbs":16.5,"fat":0.3,"fiber":6.5},
+        {"id":"in_soya_boiled","name":"Soya Chunks (Boiled)","cat":"Veg Protein","type":"veg","serving":"50g dry weight","calories":172,"protein":26,"carbs":16.5,"fat":0.3,"fiber":6.5,"isRaw":true},
         {"id":"in_soya_curry","name":"Soya Chunk Curry","cat":"Veg Protein","type":"veg","serving":"50g dry cooked","calories":235,"protein":26.5,"carbs":18,"fat":6,"fiber":6.8},
         {"id":"in_soya_bhurji","name":"Soya Granules Bhurji","cat":"Veg Protein","type":"veg","serving":"50g dry cooked","calories":240,"protein":26,"carbs":17.5,"fat":6.8,"fiber":6.5},
-        {"id":"in_tofu","name":"Tofu (Firm, Raw/Sautéed)","cat":"Veg Protein","type":"veg","serving":"100g","calories":115,"protein":13,"carbs":2.5,"fat":6,"fiber":1.5},
+        {"id":"in_tofu","name":"Tofu (Firm, Raw/Sautéed)","cat":"Veg Protein","type":"veg","serving":"100g","calories":115,"protein":13,"carbs":2.5,"fat":6,"fiber":1.5,"isRaw":true},
         {"id":"in_tofu_bhurji","name":"Tofu Bhurji","cat":"Veg Protein","type":"veg","serving":"1 katori (150g)","calories":190,"protein":16.5,"carbs":5.5,"fat":11.2,"fiber":2.4},
         {"id":"in_kala_chana_chaat","name":"Boiled Kala Chana Chaat","cat":"Veg Protein","type":"veg","serving":"1 bowl (150g)","calories":185,"protein":9.5,"carbs":29,"fat":3,"fiber":8},
         {"id":"in_sprouts","name":"Moong Sprouts Salad","cat":"Veg Protein","type":"veg","serving":"1 bowl (150g)","calories":125,"protein":8.5,"carbs":21,"fat":0.8,"fiber":5.8},
@@ -529,8 +529,8 @@
         {"id":"in_vermicelli_upma","name":"Sevaiyan / Vermicelli Upma","cat":"Breakfast & Tiffin","type":"veg","serving":"1 bowl (200g)","calories":235,"protein":5.8,"carbs":38,"fat":6.8,"fiber":2.8},
         {"id":"in_dalia","name":"Namkeen Dalia (Cracked Wheat)","cat":"Breakfast & Tiffin","type":"veg","serving":"1 bowl (250g)","calories":215,"protein":6.8,"carbs":36,"fat":4.8,"fiber":5.8},
         {"id":"in_sweet_dalia","name":"Sweet Milk Dalia","cat":"Breakfast & Tiffin","type":"veg","serving":"1 bowl (250g)","calories":260,"protein":8.5,"carbs":42,"fat":6.2,"fiber":4.8},
-        {"id":"in_oats_plain","name":"Plain Rolled Oats (Dry)","cat":"Breakfast & Tiffin","type":"veg","serving":"50g dry","calories":190,"protein":6.5,"carbs":33.5,"fat":3.5,"fiber":5},
-        {"id":"in_oats_masala","name":"Masala Oats (Dry)","cat":"Breakfast & Tiffin","type":"veg","serving":"50g dry","calories":185,"protein":6.5,"carbs":31,"fat":3.8,"fiber":4.8},
+        {"id":"in_oats_plain","name":"Plain Rolled Oats (Dry)","cat":"Breakfast & Tiffin","type":"veg","serving":"50g dry","calories":190,"protein":6.5,"carbs":33.5,"fat":3.5,"fiber":5,"isRaw":true},
+        {"id":"in_oats_masala","name":"Masala Oats (Dry)","cat":"Breakfast & Tiffin","type":"veg","serving":"50g dry","calories":185,"protein":6.5,"carbs":31,"fat":3.8,"fiber":4.8,"isRaw":true},
         {"id":"in_idli_sambar","name":"Idli + Sambar","cat":"Breakfast & Tiffin","type":"veg","serving":"2 idli + 1 katori sambar","calories":215,"protein":6.5,"carbs":41,"fat":2.4,"fiber":3.6},
         {"id":"in_rava_idli","name":"Rava Idli","cat":"Breakfast & Tiffin","type":"veg","serving":"2 medium pieces","calories":190,"protein":5,"carbs":31,"fat":5,"fiber":2.2},
         {"id":"in_plain_dosa","name":"Plain Dosa (Healthify ref)","cat":"Breakfast & Tiffin","type":"veg","serving":"1 small (60g)","calories":110,"protein":2.7,"carbs":17,"fat":3.5,"fiber":0.9},
@@ -545,7 +545,7 @@
         {"id":"in_lauki_raita","name":"Lauki / Bottle Gourd Raita","cat":"Raita & Salad","type":"veg","serving":"1 katori (150g)","calories":75,"protein":4.4,"carbs":7,"fat":3.4,"fiber":1},
         {"id":"in_kachumber","name":"Kachumber Salad","cat":"Raita & Salad","type":"veg","serving":"1 bowl (150g)","calories":40,"protein":1.5,"carbs":8,"fat":0.3,"fiber":2.5},
         {"id":"in_green_salad","name":"Indian Green Salad (Mixed)","cat":"Raita & Salad","type":"veg","serving":"1 plate (150g)","calories":38,"protein":1.4,"carbs":7.8,"fat":0.2,"fiber":2.8},
-        {"id":"in_cucumber","name":"Cucumber / Kheera Sliced","cat":"Raw Vegetables","type":"veg","serving":"1 medium (~150g)","calories":24,"protein":1,"carbs":5.4,"fat":0.2,"fiber":1},
+        {"id":"in_cucumber","name":"Cucumber / Kheera Sliced","cat":"Raw Vegetables","type":"veg","serving":"1 medium (~150g)","calories":24,"protein":1,"carbs":5.4,"fat":0.2,"fiber":1,"isRaw":true},
         {"id":"in_chickpea_salad","name":"Chickpea Veg Salad","cat":"Raita & Salad","type":"veg","serving":"1 bowl (180g)","calories":195,"protein":8.8,"carbs":29,"fat":4.8,"fiber":7.4},
         {"id":"in_mint_chutney","name":"Green Mint / Coriander Chutney","cat":"Raita & Salad","type":"veg","serving":"2 tbsp (30g)","calories":18,"protein":0.8,"carbs":3.2,"fat":0.3,"fiber":1.2},
         {"id":"in_coconut_chutney","name":"Coconut Chutney","cat":"Raita & Salad","type":"veg","serving":"2 tbsp (30g)","calories":68,"protein":1.2,"carbs":3.8,"fat":5.6,"fiber":1.5},
@@ -641,28 +641,28 @@
         {"id":"in_jaggery","name":"Jaggery / Gud","cat":"Sweets & Extras","type":"veg","serving":"1 tbsp (~15g)","calories":57,"protein":0.1,"carbs":14.5,"fat":0,"fiber":0},
         {"id":"in_sugar","name":"White Sugar","cat":"Sweets & Extras","type":"veg","serving":"1 tsp (5g)","calories":20,"protein":0,"carbs":5,"fat":0,"fiber":0},
         {"id":"in_isabgol","name":"Isabgol / Psyllium Husk","cat":"Sweets & Extras","type":"veg","serving":"1 tbsp (7g)","calories":20,"protein":0.2,"carbs":5,"fat":0,"fiber":5},
-        {"id":"in_raw_tomato","name":"Tomato (Raw / Tamatar)","cat":"Raw Vegetables","type":"veg","serving":"1 medium (~100g)","calories":18,"protein":0.9,"carbs":3.9,"fat":0.2,"fiber":1.2},
-        {"id":"in_raw_onion","name":"Onion (Raw / Pyaz)","cat":"Raw Vegetables","type":"veg","serving":"1 medium (~80g)","calories":32,"protein":0.9,"carbs":7.5,"fat":0.1,"fiber":1.4},
-        {"id":"in_raw_carrot","name":"Carrot (Raw / Gajar)","cat":"Raw Vegetables","type":"veg","serving":"1 medium (~80g)","calories":33,"protein":0.7,"carbs":7.7,"fat":0.2,"fiber":2.2},
-        {"id":"in_raw_radish","name":"Radish (Raw / Mooli)","cat":"Raw Vegetables","type":"veg","serving":"1 medium (~100g)","calories":16,"protein":0.7,"carbs":3.4,"fat":0.1,"fiber":1.6},
-        {"id":"in_raw_beetroot","name":"Beetroot (Raw / Chukandar)","cat":"Raw Vegetables","type":"veg","serving":"1 small (~100g)","calories":43,"protein":1.6,"carbs":9.6,"fat":0.2,"fiber":2.8},
-        {"id":"in_raw_spinach","name":"Spinach (Raw / Palak)","cat":"Raw Vegetables","type":"veg","serving":"100g fresh leaves","calories":23,"protein":2.9,"carbs":3.6,"fat":0.4,"fiber":2.2},
-        {"id":"in_raw_cabbage","name":"Cabbage (Raw / Patta Gobhi)","cat":"Raw Vegetables","type":"veg","serving":"1 cup shredded (90g)","calories":22,"protein":1.1,"carbs":5.2,"fat":0.1,"fiber":2.2},
-        {"id":"in_raw_cauliflower","name":"Cauliflower (Raw / Phool Gobhi)","cat":"Raw Vegetables","type":"veg","serving":"100g florets","calories":25,"protein":1.9,"carbs":5,"fat":0.3,"fiber":2},
-        {"id":"in_raw_broccoli","name":"Broccoli (Raw / Steamed)","cat":"Raw Vegetables","type":"veg","serving":"100g florets","calories":34,"protein":2.8,"carbs":6.6,"fat":0.4,"fiber":2.6},
-        {"id":"in_raw_capsicum_green","name":"Green Capsicum (Shimla Mirch)","cat":"Raw Vegetables","type":"veg","serving":"1 medium (~100g)","calories":20,"protein":0.9,"carbs":4.6,"fat":0.2,"fiber":1.7},
-        {"id":"in_raw_capsicum_red","name":"Red / Yellow Bell Pepper","cat":"Raw Vegetables","type":"veg","serving":"1 medium (~100g)","calories":31,"protein":1,"carbs":6,"fat":0.3,"fiber":2.1},
-        {"id":"in_raw_lettuce","name":"Lettuce / Salad Leaves","cat":"Raw Vegetables","type":"veg","serving":"1 bowl (~80g)","calories":12,"protein":1.1,"carbs":2.3,"fat":0.2,"fiber":1},
-        {"id":"in_raw_peas","name":"Green Peas (Raw / Hari Matar)","cat":"Raw Vegetables","type":"veg","serving":"100g shelled","calories":81,"protein":5.4,"carbs":14.5,"fat":0.4,"fiber":5.1},
-        {"id":"in_raw_beans","name":"French Beans (Raw / Steamed)","cat":"Raw Vegetables","type":"veg","serving":"100g","calories":31,"protein":1.8,"carbs":7,"fat":0.1,"fiber":2.7},
-        {"id":"in_raw_zucchini","name":"Zucchini (Raw)","cat":"Raw Vegetables","type":"veg","serving":"100g sliced","calories":17,"protein":1.2,"carbs":3.1,"fat":0.3,"fiber":1},
-        {"id":"in_raw_celery","name":"Celery Stalks (Raw)","cat":"Raw Vegetables","type":"veg","serving":"100g","calories":14,"protein":0.7,"carbs":3,"fat":0.2,"fiber":1.6},
+        {"id":"in_raw_tomato","name":"Tomato (Raw / Tamatar)","cat":"Raw Vegetables","type":"veg","serving":"1 medium (~100g)","calories":18,"protein":0.9,"carbs":3.9,"fat":0.2,"fiber":1.2,"isRaw":true},
+        {"id":"in_raw_onion","name":"Onion (Raw / Pyaz)","cat":"Raw Vegetables","type":"veg","serving":"1 medium (~80g)","calories":32,"protein":0.9,"carbs":7.5,"fat":0.1,"fiber":1.4,"isRaw":true},
+        {"id":"in_raw_carrot","name":"Carrot (Raw / Gajar)","cat":"Raw Vegetables","type":"veg","serving":"1 medium (~80g)","calories":33,"protein":0.7,"carbs":7.7,"fat":0.2,"fiber":2.2,"isRaw":true},
+        {"id":"in_raw_radish","name":"Radish (Raw / Mooli)","cat":"Raw Vegetables","type":"veg","serving":"1 medium (~100g)","calories":16,"protein":0.7,"carbs":3.4,"fat":0.1,"fiber":1.6,"isRaw":true},
+        {"id":"in_raw_beetroot","name":"Beetroot (Raw / Chukandar)","cat":"Raw Vegetables","type":"veg","serving":"1 small (~100g)","calories":43,"protein":1.6,"carbs":9.6,"fat":0.2,"fiber":2.8,"isRaw":true},
+        {"id":"in_raw_spinach","name":"Spinach (Raw / Palak)","cat":"Raw Vegetables","type":"veg","serving":"100g fresh leaves","calories":23,"protein":2.9,"carbs":3.6,"fat":0.4,"fiber":2.2,"isRaw":true},
+        {"id":"in_raw_cabbage","name":"Cabbage (Raw / Patta Gobhi)","cat":"Raw Vegetables","type":"veg","serving":"1 cup shredded (90g)","calories":22,"protein":1.1,"carbs":5.2,"fat":0.1,"fiber":2.2,"isRaw":true},
+        {"id":"in_raw_cauliflower","name":"Cauliflower (Raw / Phool Gobhi)","cat":"Raw Vegetables","type":"veg","serving":"100g florets","calories":25,"protein":1.9,"carbs":5,"fat":0.3,"fiber":2,"isRaw":true},
+        {"id":"in_raw_broccoli","name":"Broccoli (Raw / Steamed)","cat":"Raw Vegetables","type":"veg","serving":"100g florets","calories":34,"protein":2.8,"carbs":6.6,"fat":0.4,"fiber":2.6,"isRaw":true},
+        {"id":"in_raw_capsicum_green","name":"Green Capsicum (Shimla Mirch)","cat":"Raw Vegetables","type":"veg","serving":"1 medium (~100g)","calories":20,"protein":0.9,"carbs":4.6,"fat":0.2,"fiber":1.7,"isRaw":true},
+        {"id":"in_raw_capsicum_red","name":"Red / Yellow Bell Pepper","cat":"Raw Vegetables","type":"veg","serving":"1 medium (~100g)","calories":31,"protein":1,"carbs":6,"fat":0.3,"fiber":2.1,"isRaw":true},
+        {"id":"in_raw_lettuce","name":"Lettuce / Salad Leaves","cat":"Raw Vegetables","type":"veg","serving":"1 bowl (~80g)","calories":12,"protein":1.1,"carbs":2.3,"fat":0.2,"fiber":1,"isRaw":true},
+        {"id":"in_raw_peas","name":"Green Peas (Raw / Hari Matar)","cat":"Raw Vegetables","type":"veg","serving":"100g shelled","calories":81,"protein":5.4,"carbs":14.5,"fat":0.4,"fiber":5.1,"isRaw":true},
+        {"id":"in_raw_beans","name":"French Beans (Raw / Steamed)","cat":"Raw Vegetables","type":"veg","serving":"100g","calories":31,"protein":1.8,"carbs":7,"fat":0.1,"fiber":2.7,"isRaw":true},
+        {"id":"in_raw_zucchini","name":"Zucchini (Raw)","cat":"Raw Vegetables","type":"veg","serving":"100g sliced","calories":17,"protein":1.2,"carbs":3.1,"fat":0.3,"fiber":1,"isRaw":true},
+        {"id":"in_raw_celery","name":"Celery Stalks (Raw)","cat":"Raw Vegetables","type":"veg","serving":"100g","calories":14,"protein":0.7,"carbs":3,"fat":0.2,"fiber":1.6,"isRaw":true},
         {"id":"in_raw_sweet_corn","name":"Sweet Corn Kernels (Boiled)","cat":"Raw Vegetables","type":"veg","serving":"100g","calories":96,"protein":3.4,"carbs":21,"fat":1.5,"fiber":2.4},
         {"id":"in_raw_sweet_potato","name":"Sweet Potato (Boiled / Shakarkandi)","cat":"Raw Vegetables","type":"veg","serving":"100g","calories":90,"protein":2,"carbs":20.7,"fat":0.2,"fiber":3.3},
-        {"id":"in_raw_mushroom","name":"Button Mushroom (Raw)","cat":"Raw Vegetables","type":"veg","serving":"100g","calories":22,"protein":3.1,"carbs":3.3,"fat":0.3,"fiber":1},
-        {"id":"in_raw_lemon","name":"Lemon / Nimbu Juice","cat":"Raw Vegetables","type":"veg","serving":"1 medium lemon (~30ml)","calories":8,"protein":0.1,"carbs":2.5,"fat":0,"fiber":0.1},
-        {"id":"in_raw_coriander","name":"Coriander / Dhaniya Leaves","cat":"Raw Vegetables","type":"veg","serving":"20g bunch","calories":5,"protein":0.4,"carbs":0.7,"fat":0.1,"fiber":0.6},
-        {"id":"in_raw_turnip","name":"Turnip (Raw / Shalgam)","cat":"Raw Vegetables","type":"veg","serving":"100g","calories":28,"protein":0.9,"carbs":6.4,"fat":0.1,"fiber":1.8},
+        {"id":"in_raw_mushroom","name":"Button Mushroom (Raw)","cat":"Raw Vegetables","type":"veg","serving":"100g","calories":22,"protein":3.1,"carbs":3.3,"fat":0.3,"fiber":1,"isRaw":true},
+        {"id":"in_raw_lemon","name":"Lemon / Nimbu Juice","cat":"Raw Vegetables","type":"veg","serving":"1 medium lemon (~30ml)","calories":8,"protein":0.1,"carbs":2.5,"fat":0,"fiber":0.1,"isRaw":true},
+        {"id":"in_raw_coriander","name":"Coriander / Dhaniya Leaves","cat":"Raw Vegetables","type":"veg","serving":"20g bunch","calories":5,"protein":0.4,"carbs":0.7,"fat":0.1,"fiber":0.6,"isRaw":true},
+        {"id":"in_raw_turnip","name":"Turnip (Raw / Shalgam)","cat":"Raw Vegetables","type":"veg","serving":"100g","calories":28,"protein":0.9,"carbs":6.4,"fat":0.1,"fiber":1.8,"isRaw":true},
         {"id":"in_fruit_kinnow","name":"Kinnow / Mandarin","cat":"Fruits","type":"veg","serving":"1 medium (~120g)","calories":58,"protein":1,"carbs":14,"fat":0.3,"fiber":2.4},
         {"id":"in_fruit_green_apple","name":"Green Apple","cat":"Fruits","type":"veg","serving":"1 medium (~150g)","calories":78,"protein":0.5,"carbs":20,"fat":0.2,"fiber":4.2},
         {"id":"in_fruit_banana_small","name":"Banana (Small / Elaichi)","cat":"Fruits","type":"veg","serving":"1 small (~65g)","calories":62,"protein":0.7,"carbs":15,"fat":0.2,"fiber":1.7},
@@ -680,27 +680,27 @@
         {"id":"in_fruit_fresh_fig","name":"Fresh Fig (Anjeer)","cat":"Fruits","type":"veg","serving":"2 medium (~100g)","calories":74,"protein":0.8,"carbs":19.2,"fat":0.3,"fiber":2.9},
         {"id":"in_fruit_sweet_corn_raw","name":"Raw Mango (Kairi)","cat":"Fruits","type":"veg","serving":"100g sliced","calories":60,"protein":0.8,"carbs":15,"fat":0.4,"fiber":1.6},
         {"id":"in_df_almonds_soaked","name":"Soaked Almonds (Bheege Badam)","cat":"Dry Fruits & Seeds","type":"veg","serving":"10 pcs (~12g peeled)","calories":69,"protein":2.5,"carbs":2.4,"fat":5.9,"fiber":1.3},
-        {"id":"in_df_almonds_30g","name":"Almonds / Badam (30g)","cat":"Dry Fruits & Seeds","type":"veg","serving":"30g (~24 pcs)","calories":174,"protein":6.3,"carbs":6.5,"fat":15,"fiber":3.8},
+        {"id":"in_df_almonds_30g","name":"Almonds / Badam (30g)","cat":"Dry Fruits & Seeds","type":"veg","serving":"30g (~24 pcs)","calories":174,"protein":6.3,"carbs":6.5,"fat":15,"fiber":3.8,"isRaw":true},
         {"id":"in_df_pistachio","name":"Pistachios / Pista (Unsalted)","cat":"Dry Fruits & Seeds","type":"veg","serving":"20g (~30 pcs)","calories":112,"protein":4,"carbs":5.5,"fat":9,"fiber":2.1},
         {"id":"in_df_munakka","name":"Black Raisins / Munakka","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 tbsp (~15g)","calories":45,"protein":0.5,"carbs":11.7,"fat":0.1,"fiber":0.7},
         {"id":"in_df_anjeer","name":"Dried Figs / Anjeer","cat":"Dry Fruits & Seeds","type":"veg","serving":"2 pieces (~30g)","calories":75,"protein":1,"carbs":19.2,"fat":0.3,"fiber":2.9},
         {"id":"in_df_apricot","name":"Dried Apricots / Khubani","cat":"Dry Fruits & Seeds","type":"veg","serving":"3 pieces (~25g)","calories":60,"protein":0.9,"carbs":15.7,"fat":0.1,"fiber":1.8},
         {"id":"in_df_prunes","name":"Dried Prunes (Aloo Bukhara Dry)","cat":"Dry Fruits & Seeds","type":"veg","serving":"3 pieces (~30g)","calories":72,"protein":0.7,"carbs":19.2,"fat":0.1,"fiber":2.1},
         {"id":"in_df_medjool_date","name":"Medjool / Large Dates","cat":"Dry Fruits & Seeds","type":"veg","serving":"2 pieces (~40g)","calories":110,"protein":0.7,"carbs":30,"fat":0.1,"fiber":2.7},
-        {"id":"in_df_makhana_dry","name":"Makhana Dry Roasted (No Oil)","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 bowl (25g)","calories":88,"protein":2.4,"carbs":19.2,"fat":0.1,"fiber":2.2},
-        {"id":"in_df_peanuts_raw","name":"Raw Peanuts (Moongfali)","cat":"Dry Fruits & Seeds","type":"veg","serving":"30g","calories":170,"protein":7.7,"carbs":4.8,"fat":14.8,"fiber":2.5},
-        {"id":"in_df_chia_only","name":"Chia Seeds","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 tbsp (~12g)","calories":58,"protein":2,"carbs":5.1,"fat":3.7,"fiber":4.1},
-        {"id":"in_df_flax_only","name":"Flax Seeds (Alsi)","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 tbsp (~10g)","calories":53,"protein":1.8,"carbs":2.9,"fat":4.2,"fiber":2.7},
-        {"id":"in_df_sunflower","name":"Sunflower Seeds (Surajmukhi)","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 tbsp (~15g)","calories":88,"protein":3.1,"carbs":3,"fat":7.7,"fiber":1.3},
-        {"id":"in_df_magaj","name":"Watermelon Seeds (Magaj)","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 tbsp (~15g)","calories":84,"protein":4.2,"carbs":2.3,"fat":7.1,"fiber":0.6},
-        {"id":"in_df_sesame","name":"Sesame Seeds (Til)","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 tbsp (~10g)","calories":57,"protein":1.8,"carbs":2.3,"fat":5,"fiber":1.2},
+        {"id":"in_df_makhana_dry","name":"Makhana Dry Roasted (No Oil)","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 bowl (25g)","calories":88,"protein":2.4,"carbs":19.2,"fat":0.1,"fiber":2.2,"isRaw":true},
+        {"id":"in_df_peanuts_raw","name":"Raw Peanuts (Moongfali)","cat":"Dry Fruits & Seeds","type":"veg","serving":"30g","calories":170,"protein":7.7,"carbs":4.8,"fat":14.8,"fiber":2.5,"isRaw":true},
+        {"id":"in_df_chia_only","name":"Chia Seeds","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 tbsp (~12g)","calories":58,"protein":2,"carbs":5.1,"fat":3.7,"fiber":4.1,"isRaw":true},
+        {"id":"in_df_flax_only","name":"Flax Seeds (Alsi)","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 tbsp (~10g)","calories":53,"protein":1.8,"carbs":2.9,"fat":4.2,"fiber":2.7,"isRaw":true},
+        {"id":"in_df_sunflower","name":"Sunflower Seeds (Surajmukhi)","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 tbsp (~15g)","calories":88,"protein":3.1,"carbs":3,"fat":7.7,"fiber":1.3,"isRaw":true},
+        {"id":"in_df_magaj","name":"Watermelon Seeds (Magaj)","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 tbsp (~15g)","calories":84,"protein":4.2,"carbs":2.3,"fat":7.1,"fiber":0.6,"isRaw":true},
+        {"id":"in_df_sesame","name":"Sesame Seeds (Til)","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 tbsp (~10g)","calories":57,"protein":1.8,"carbs":2.3,"fat":5,"fiber":1.2,"isRaw":true},
         {"id":"in_df_sabja","name":"Sabja / Sweet Basil Seeds (Soaked)","cat":"Dry Fruits & Seeds","type":"veg","serving":"1 tbsp dry (13g)","calories":55,"protein":2,"carbs":7,"fat":2.2,"fiber":5},
         {"id":"in_df_trail_mix","name":"Dry Fruit & Seed Trail Mix","cat":"Dry Fruits & Seeds","type":"veg","serving":"30g mix","calories":165,"protein":4.8,"carbs":11.5,"fat":11.8,"fiber":2.5},
-        {"id":"in_sp_moong_raw","name":"Green Moong Sprouts (Raw)","cat":"Veg Protein","type":"veg","serving":"1 bowl (100g)","calories":75,"protein":6.2,"carbs":12.2,"fat":0.4,"fiber":4.2},
-        {"id":"in_sp_chana_raw","name":"Kala Chana Sprouts (Raw/Steamed)","cat":"Veg Protein","type":"veg","serving":"1 bowl (100g)","calories":115,"protein":6.8,"carbs":18.5,"fat":1.8,"fiber":5.4},
-        {"id":"in_sp_matki","name":"Matki / Moth Bean Sprouts","cat":"Veg Protein","type":"veg","serving":"1 bowl (100g)","calories":82,"protein":6.5,"carbs":13.5,"fat":0.5,"fiber":4},
-        {"id":"in_sp_mixed_raw","name":"Mixed Sprouts (Moong + Chana)","cat":"Veg Protein","type":"veg","serving":"1 bowl (120g)","calories":112,"protein":7.6,"carbs":17.6,"fat":1.2,"fiber":5.6},
-        {"id":"in_sp_alfalfa","name":"Alfalfa Sprouts","cat":"Veg Protein","type":"veg","serving":"1 bowl (60g)","calories":14,"protein":2.4,"carbs":1.3,"fat":0.4,"fiber":1.1},
+        {"id":"in_sp_moong_raw","name":"Green Moong Sprouts (Raw)","cat":"Veg Protein","type":"veg","serving":"1 bowl (100g)","calories":75,"protein":6.2,"carbs":12.2,"fat":0.4,"fiber":4.2,"isRaw":true},
+        {"id":"in_sp_chana_raw","name":"Kala Chana Sprouts (Raw/Steamed)","cat":"Veg Protein","type":"veg","serving":"1 bowl (100g)","calories":115,"protein":6.8,"carbs":18.5,"fat":1.8,"fiber":5.4,"isRaw":true},
+        {"id":"in_sp_matki","name":"Matki / Moth Bean Sprouts","cat":"Veg Protein","type":"veg","serving":"1 bowl (100g)","calories":82,"protein":6.5,"carbs":13.5,"fat":0.5,"fiber":4,"isRaw":true},
+        {"id":"in_sp_mixed_raw","name":"Mixed Sprouts (Moong + Chana)","cat":"Veg Protein","type":"veg","serving":"1 bowl (120g)","calories":112,"protein":7.6,"carbs":17.6,"fat":1.2,"fiber":5.6,"isRaw":true},
+        {"id":"in_sp_alfalfa","name":"Alfalfa Sprouts","cat":"Veg Protein","type":"veg","serving":"1 bowl (60g)","calories":14,"protein":2.4,"carbs":1.3,"fat":0.4,"fiber":1.1,"isRaw":true},
         {"id":"in_sp_peanut","name":"Boiled Peanut Sprouts","cat":"Veg Protein","type":"veg","serving":"100g","calories":180,"protein":9.5,"carbs":10,"fat":11.5,"fiber":4.5},
         {"id":"in_sp_paneer_bowl","name":"Sprouts + Paneer Protein Bowl","cat":"Veg Protein","type":"veg","serving":"1 bowl (200g)","calories":245,"protein":17.5,"carbs":18,"fat":11.5,"fiber":5},
         {"id":"in_sp_chilla","name":"Moong Sprouts Chilla","cat":"Veg Protein","type":"veg","serving":"1 medium chilla","calories":148,"protein":8.8,"carbs":19,"fat":3.8,"fiber":4.2},
@@ -713,7 +713,7 @@
         {"id":"in_egg_white_om_3","name":"Egg White Omelette (3 Whites)","cat":"Non-Veg & Eggs","type":"egg","serving":"3 whites, ½ tsp oil","calories":76,"protein":11,"carbs":1.2,"fat":2.8,"fiber":0.3},
         {"id":"in_egg_spinach_om","name":"Spinach & Mushroom Egg White Omelette","cat":"Non-Veg & Eggs","type":"egg","serving":"4 whites + palak + mushroom","calories":118,"protein":16.5,"carbs":4.5,"fat":3.2,"fiber":1.8},
         {"id":"in_egg_chaat","name":"Boiled Egg Chaat (2 Eggs)","cat":"Non-Veg & Eggs","type":"egg","serving":"2 eggs + onion-tomato-lemon","calories":175,"protein":13.4,"carbs":5.2,"fat":10.8,"fiber":1.2},
-        {"id":"in_dalia_dry","name":"Wheat Dalia / Broken Wheat (Dry)","cat":"Breakfast & Tiffin","type":"veg","serving":"50g dry","calories":172,"protein":6.2,"carbs":34.5,"fat":0.9,"fiber":5.8},
+        {"id":"in_dalia_dry","name":"Wheat Dalia / Broken Wheat (Dry)","cat":"Breakfast & Tiffin","type":"veg","serving":"50g dry","calories":172,"protein":6.2,"carbs":34.5,"fat":0.9,"fiber":5.8,"isRaw":true},
         {"id":"in_dalia_plain_cooked","name":"Plain Boiled Wheat Dalia","cat":"Breakfast & Tiffin","type":"veg","serving":"1 bowl (250g)","calories":175,"protein":6.2,"carbs":35,"fat":1,"fiber":5.8},
         {"id":"in_dalia_moong","name":"Moong Dal Vegetable Dalia","cat":"Breakfast & Tiffin","type":"veg","serving":"1 bowl (250g)","calories":235,"protein":10.5,"carbs":38,"fat":4.2,"fiber":6.5},
         {"id":"in_dalia_jaggery","name":"Sweet Dalia w/ Milk & Jaggery (Gud)","cat":"Breakfast & Tiffin","type":"veg","serving":"1 bowl (250g)","calories":248,"protein":8.2,"carbs":41,"fat":5.5,"fiber":4.8},
@@ -738,6 +738,82 @@
         {"id":"in_amla_juice","name":"Fresh Amla Juice (Diluted)","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (200ml)","calories":18,"protein":0.3,"carbs":4.2,"fat":0.1,"fiber":0.5},
         {"id":"in_lauki_juice","name":"Bottle Gourd (Lauki) Juice","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":32,"protein":1,"carbs":7.2,"fat":0.1,"fiber":1},
         {"id":"in_abc_juice","name":"ABC Juice (Apple-Beet-Carrot)","cat":"Dairy & Drinks","type":"veg","serving":"1 glass (250ml)","calories":95,"protein":1.8,"carbs":22,"fat":0.3,"fiber":2.5},
+        {"id":"in_raw100_atta","name":"Whole Wheat Atta (Raw Flour)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":341,"protein":12.1,"carbs":69.4,"fat":1.7,"fiber":11.2,"isRaw":true},
+        {"id":"in_raw100_dalia","name":"Wheat Dalia / Broken Wheat (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":342,"protein":12.3,"carbs":69,"fat":1.8,"fiber":11.6,"isRaw":true},
+        {"id":"in_raw100_oats","name":"Rolled Oats (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":380,"protein":13,"carbs":67,"fat":7,"fiber":10,"isRaw":true},
+        {"id":"in_raw100_besan","name":"Besan / Chickpea Flour (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":356,"protein":22,"carbs":57.8,"fat":6.7,"fiber":10.8,"isRaw":true},
+        {"id":"in_raw100_sooji","name":"Sooji / Rava / Semolina (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":355,"protein":11.5,"carbs":73,"fat":1,"fiber":3.9,"isRaw":true},
+        {"id":"in_raw100_rice_white","name":"White Basmati Rice (Raw Uncooked)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":356,"protein":7.1,"carbs":79,"fat":0.6,"fiber":1.3,"isRaw":true},
+        {"id":"in_raw100_rice_brown","name":"Brown Rice (Raw Uncooked)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":362,"protein":7.5,"carbs":76.2,"fat":2.7,"fiber":3.5,"isRaw":true},
+        {"id":"in_raw100_poha","name":"Poha / Flattened Rice (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":346,"protein":6.6,"carbs":77.3,"fat":1.2,"fiber":2.5,"isRaw":true},
+        {"id":"in_raw100_bajra","name":"Bajra Flour / Pearl Millet (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":361,"protein":11.6,"carbs":67.5,"fat":5,"fiber":11.5,"isRaw":true},
+        {"id":"in_raw100_jowar","name":"Jowar Flour / Sorghum (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":349,"protein":10.4,"carbs":72.6,"fat":1.9,"fiber":9.7,"isRaw":true},
+        {"id":"in_raw100_ragi","name":"Ragi Flour / Finger Millet (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":328,"protein":7.3,"carbs":72,"fat":1.3,"fiber":11.5,"isRaw":true},
+        {"id":"in_raw100_makki","name":"Makki Atta / Maize Flour (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":358,"protein":7.8,"carbs":75,"fat":3.5,"fiber":7.3,"isRaw":true},
+        {"id":"in_raw100_maida","name":"Maida / Refined Wheat Flour (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":348,"protein":11,"carbs":73.9,"fat":0.9,"fiber":2.7,"isRaw":true},
+        {"id":"in_raw100_sattu","name":"Chana Sattu Flour (Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":398,"protein":24,"carbs":60,"fat":6,"fiber":14,"isRaw":true},
+        {"id":"in_raw100_quinoa","name":"Quinoa (Raw Uncooked)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":368,"protein":14.1,"carbs":64.2,"fat":6.1,"fiber":7,"isRaw":true},
+        {"id":"in_raw100_vermicelli","name":"Vermicelli / Sevaiyan (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":352,"protein":10,"carbs":74,"fat":1.2,"fiber":3,"isRaw":true},
+        {"id":"in_raw100_sabudana","name":"Sabudana / Sago Pearls (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":351,"protein":0.2,"carbs":87.1,"fat":0.2,"fiber":0.9,"isRaw":true},
+        {"id":"in_raw100_arhar","name":"Arhar / Toor Dal (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":335,"protein":22.3,"carbs":57.6,"fat":1.7,"fiber":9.1,"isRaw":true},
+        {"id":"in_raw100_moong_yellow","name":"Yellow Moong Dal Split (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":348,"protein":24.5,"carbs":59.9,"fat":1.2,"fiber":8.2,"isRaw":true},
+        {"id":"in_raw100_moong_green","name":"Whole Green Moong (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":334,"protein":24,"carbs":56.7,"fat":1.3,"fiber":16.3,"isRaw":true},
+        {"id":"in_raw100_masoor","name":"Masoor Dal / Red Lentil (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":343,"protein":25.1,"carbs":59,"fat":0.7,"fiber":10.7,"isRaw":true},
+        {"id":"in_raw100_chana_dal","name":"Chana Dal Split (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":360,"protein":20.8,"carbs":59.8,"fat":5.6,"fiber":15.3,"isRaw":true},
+        {"id":"in_raw100_urad_kali","name":"Kali Urad Dal / Whole Black (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":341,"protein":24,"carbs":59.6,"fat":1.4,"fiber":18.3,"isRaw":true},
+        {"id":"in_raw100_urad_white","name":"White Urad Dal Split (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":347,"protein":24,"carbs":59,"fat":1.6,"fiber":11.9,"isRaw":true},
+        {"id":"in_raw100_rajma","name":"Rajma / Kidney Beans (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":333,"protein":22.9,"carbs":60.6,"fat":1.3,"fiber":15.2,"isRaw":true},
+        {"id":"in_raw100_kabuli","name":"Kabuli Chana / Chickpeas (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":364,"protein":19.3,"carbs":60.6,"fat":6,"fiber":17.4,"isRaw":true},
+        {"id":"in_raw100_kala_chana","name":"Kala Chana / Black Chickpea (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":360,"protein":17.1,"carbs":60.9,"fat":5.3,"fiber":17,"isRaw":true},
+        {"id":"in_raw100_lobiya","name":"Lobiya / Black-Eyed Peas (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":336,"protein":23.5,"carbs":60,"fat":1.3,"fiber":10.6,"isRaw":true},
+        {"id":"in_raw100_soya_chunks","name":"Soya Chunks (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":345,"protein":52,"carbs":33,"fat":0.5,"fiber":13,"isRaw":true},
+        {"id":"in_raw100_soya_granules","name":"Soya Granules (Raw Dry)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":345,"protein":52,"carbs":33,"fat":0.5,"fiber":13,"isRaw":true},
+        {"id":"in_raw100_roasted_chana","name":"Roasted Chana / Bhuna Chana (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":369,"protein":20.6,"carbs":58.3,"fat":5.9,"fiber":15.2,"isRaw":true},
+        {"id":"in_raw100_chk_breast","name":"Chicken Breast (Raw Uncooked)","cat":"Raw Ingredients (100g)","type":"nonveg","serving":"100g raw","calories":120,"protein":22.5,"carbs":0,"fat":2.6,"fiber":0,"isRaw":true},
+        {"id":"in_raw100_chk_thigh","name":"Chicken Thigh Boneless (Raw)","cat":"Raw Ingredients (100g)","type":"nonveg","serving":"100g raw","calories":142,"protein":19.8,"carbs":0,"fat":6.8,"fiber":0,"isRaw":true},
+        {"id":"in_raw100_chk_drum","name":"Chicken Leg / Drumstick (Raw)","cat":"Raw Ingredients (100g)","type":"nonveg","serving":"100g raw edible","calories":125,"protein":19,"carbs":0,"fat":5.1,"fiber":0,"isRaw":true},
+        {"id":"in_raw100_fish_rohu","name":"Fish Rohu / Basa Fillet (Raw)","cat":"Raw Ingredients (100g)","type":"nonveg","serving":"100g raw","calories":97,"protein":17.5,"carbs":0,"fat":2.8,"fiber":0,"isRaw":true},
+        {"id":"in_raw100_prawns","name":"Prawns / Shrimp (Raw)","cat":"Raw Ingredients (100g)","type":"nonveg","serving":"100g raw","calories":85,"protein":18.4,"carbs":0.9,"fat":0.8,"fiber":0,"isRaw":true},
+        {"id":"in_raw100_mutton","name":"Mutton Lean (Raw Uncooked)","cat":"Raw Ingredients (100g)","type":"nonveg","serving":"100g raw","calories":194,"protein":21,"carbs":0,"fat":12,"fiber":0,"isRaw":true},
+        {"id":"in_raw100_egg_whole","name":"Whole Egg Liquid (Raw)","cat":"Raw Ingredients (100g)","type":"egg","serving":"100g raw (~2 eggs)","calories":143,"protein":12.6,"carbs":0.7,"fat":9.5,"fiber":0,"isRaw":true},
+        {"id":"in_raw100_egg_white","name":"Egg White Liquid (Raw)","cat":"Raw Ingredients (100g)","type":"egg","serving":"100g raw (~3 whites)","calories":52,"protein":10.9,"carbs":0.7,"fat":0.2,"fiber":0,"isRaw":true},
+        {"id":"in_raw100_milk_toned","name":"Toned Milk (per 100ml)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100ml","calories":60,"protein":3,"carbs":4.8,"fat":3,"fiber":0,"isRaw":true},
+        {"id":"in_raw100_milk_dt","name":"Double Toned Milk (per 100ml)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100ml","calories":46,"protein":3,"carbs":4.8,"fat":1.5,"fiber":0,"isRaw":true},
+        {"id":"in_raw100_milk_full","name":"Full Cream Milk (per 100ml)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100ml","calories":86,"protein":3.2,"carbs":4.8,"fat":6,"fiber":0,"isRaw":true},
+        {"id":"in_raw100_curd","name":"Curd / Dahi Toned (per 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g","calories":63,"protein":3.5,"carbs":4.7,"fat":3.2,"fiber":0,"isRaw":true},
+        {"id":"in_raw100_greek","name":"Greek Yogurt / Hung Curd (100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g","calories":77,"protein":9.7,"carbs":3.7,"fat":2.3,"fiber":0,"isRaw":true},
+        {"id":"in_raw100_ghee","name":"Desi Ghee (Weighed 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g","calories":900,"protein":0,"carbs":0,"fat":100,"fiber":0,"isRaw":true},
+        {"id":"in_raw100_oil","name":"Cooking / Mustard Oil (100ml)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100ml","calories":884,"protein":0,"carbs":0,"fat":100,"fiber":0,"isRaw":true},
+        {"id":"in_raw100_butter","name":"Butter Salted (100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g","calories":717,"protein":0.9,"carbs":0.1,"fat":81.1,"fiber":0,"isRaw":true},
+        {"id":"in_raw100_pb","name":"Peanut Butter (100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g","calories":598,"protein":25.1,"carbs":20,"fat":50,"fiber":7.5,"isRaw":true},
+        {"id":"in_raw100_honey","name":"Honey / Shahad (100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g","calories":304,"protein":0.3,"carbs":82.4,"fat":0,"fiber":0.2,"isRaw":true},
+        {"id":"in_raw100_jaggery","name":"Jaggery / Gud (100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g","calories":383,"protein":0.4,"carbs":98,"fat":0.1,"fiber":0,"isRaw":true},
+        {"id":"in_raw100_tomato","name":"Tomato / Tamatar (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":18,"protein":0.9,"carbs":3.9,"fat":0.2,"fiber":1.2,"isRaw":true},
+        {"id":"in_raw100_onion","name":"Onion / Pyaz (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":40,"protein":1.1,"carbs":9.3,"fat":0.1,"fiber":1.7,"isRaw":true},
+        {"id":"in_raw100_potato","name":"Potato / Aloo (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":77,"protein":2,"carbs":17.5,"fat":0.1,"fiber":2.2,"isRaw":true},
+        {"id":"in_raw100_sweet_potato","name":"Sweet Potato / Shakarkandi (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":86,"protein":1.6,"carbs":20.1,"fat":0.1,"fiber":3,"isRaw":true},
+        {"id":"in_raw100_cucumber","name":"Cucumber / Kheera (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":15,"protein":0.7,"carbs":3.6,"fat":0.1,"fiber":0.5,"isRaw":true},
+        {"id":"in_raw100_carrot","name":"Carrot / Gajar (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":41,"protein":0.9,"carbs":9.6,"fat":0.2,"fiber":2.8,"isRaw":true},
+        {"id":"in_raw100_bhindi","name":"Bhindi / Okra (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":33,"protein":1.9,"carbs":7.5,"fat":0.2,"fiber":3.2,"isRaw":true},
+        {"id":"in_raw100_lauki","name":"Lauki / Bottle Gourd (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":14,"protein":0.6,"carbs":3.4,"fat":0,"fiber":0.5,"isRaw":true},
+        {"id":"in_raw100_tori","name":"Tori / Ridge Gourd (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":20,"protein":1.2,"carbs":4.4,"fat":0.2,"fiber":1.3,"isRaw":true},
+        {"id":"in_raw100_karela","name":"Karela / Bitter Gourd (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":17,"protein":1,"carbs":3.7,"fat":0.2,"fiber":2.8,"isRaw":true},
+        {"id":"in_raw100_baingan","name":"Baingan / Eggplant (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":25,"protein":1,"carbs":5.9,"fat":0.2,"fiber":3,"isRaw":true},
+        {"id":"in_raw100_pumpkin","name":"Pumpkin / Kaddu (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":26,"protein":1,"carbs":6.5,"fat":0.1,"fiber":0.5,"isRaw":true},
+        {"id":"in_raw100_methi","name":"Methi / Fenugreek Leaves (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":49,"protein":4.4,"carbs":6,"fat":0.9,"fiber":4.9,"isRaw":true},
+        {"id":"in_raw100_ginger","name":"Ginger / Adrak (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":80,"protein":1.8,"carbs":17.8,"fat":0.8,"fiber":2,"isRaw":true},
+        {"id":"in_raw100_garlic","name":"Garlic / Lehsun (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":149,"protein":6.4,"carbs":33.1,"fat":0.5,"fiber":2.1,"isRaw":true},
+        {"id":"in_raw100_green_chilli","name":"Green Chilli / Hari Mirch (Raw)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":40,"protein":2,"carbs":8.8,"fat":0.2,"fiber":1.5,"isRaw":true},
+        {"id":"in_raw100_almonds","name":"Almonds / Badam (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":579,"protein":21.2,"carbs":21.6,"fat":49.9,"fiber":12.5,"isRaw":true},
+        {"id":"in_raw100_walnuts","name":"Walnuts / Akhrot (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":654,"protein":15.2,"carbs":13.7,"fat":65.2,"fiber":6.7,"isRaw":true},
+        {"id":"in_raw100_cashews","name":"Cashews / Kaju (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":553,"protein":18.2,"carbs":30.2,"fat":43.9,"fiber":3.3,"isRaw":true},
+        {"id":"in_raw100_pistachio","name":"Pistachios / Pista (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":562,"protein":20.2,"carbs":27.2,"fat":45.3,"fiber":10.6,"isRaw":true},
+        {"id":"in_raw100_peanuts","name":"Peanuts / Moongfali (Raw 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g raw","calories":567,"protein":25.8,"carbs":16.1,"fat":49.2,"fiber":8.5,"isRaw":true},
+        {"id":"in_raw100_makhana","name":"Makhana / Foxnuts (Raw Dry 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":347,"protein":9.7,"carbs":76.9,"fat":0.1,"fiber":8.8,"isRaw":true},
+        {"id":"in_raw100_chia","name":"Chia Seeds (Raw Dry 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":486,"protein":16.5,"carbs":42.1,"fat":30.7,"fiber":34.4,"isRaw":true},
+        {"id":"in_raw100_flax","name":"Flax Seeds / Alsi (Raw Dry 100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g dry","calories":534,"protein":18.3,"carbs":28.9,"fat":42.2,"fiber":27.3,"isRaw":true},
+        {"id":"in_raw100_dates","name":"Dates / Khajoor (100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g","calories":282,"protein":2.5,"carbs":75,"fat":0.4,"fiber":8,"isRaw":true},
+        {"id":"in_raw100_raisins","name":"Raisins / Kishmish (100g)","cat":"Raw Ingredients (100g)","type":"veg","serving":"100g","calories":299,"protein":3.1,"carbs":79.2,"fat":0.5,"fiber":3.7,"isRaw":true},
       ];
 
       const defaultState = () => ({
@@ -1760,6 +1836,13 @@
         </div>`).join('');
       }
 
+      const getBase100Unit = (item) => {
+        if (!item || !item.serving) return null;
+        if (/\b100\s*ml\b/i.test(item.serving)) return 'ml';
+        if (/\b100\s*g\b/i.test(item.serving)) return 'g';
+        return null;
+      };
+
       function renderIndianListHtml() {
         const tokens = indianSearch.trim().toLowerCase().split(/\s+/).filter(Boolean);
         const filt = INDIAN_FOOD_DB.filter((f) => {
@@ -1768,6 +1851,7 @@
           if (indianTag === 'hp' && f.protein < 12) return false;
           if (indianTag === 'hf' && f.fiber < 5) return false;
           if (indianTag === 'lowcal' && f.calories > 150) return false;
+          if (indianTag === 'raw' && !f.isRaw) return false;
           if (!tokens.length) return true;
           const hay = (f.name + ' ' + f.cat + ' ' + f.serving).toLowerCase();
           return tokens.every((tk) => hay.includes(tk));
@@ -1784,6 +1868,7 @@
         if (!filt.length) return countBar + `<div class="vf-card" style="text-align:center;border-style:dashed;color:var(--vf-text-m);font-size:12px">No matching foods for "${esc(indianSearch)}". Clear filters or switch category to All.</div>`;
         return countBar + filt.map((f) => {
           const badges = [];
+          if (f.isRaw) badges.push('<span class="vf-pill" style="font-size:9px;background:var(--vf-amber-soft);color:var(--vf-amber-ink);font-weight:700">RAW</span>');
           if (f.protein >= 12) badges.push('<span class="vf-pill" style="font-size:9px;background:var(--vf-indigo-soft);color:var(--vf-indigo-ink);font-weight:700">HP</span>');
           if (f.fiber >= 5) badges.push('<span class="vf-pill" style="font-size:9px;background:var(--vf-teal-soft);color:var(--vf-teal-ink);font-weight:700">HF</span>');
           return `<div class="vf-card stack-sm" style="background:var(--vf-canvas);padding:11px 12px">
@@ -1802,7 +1887,7 @@
           </div>
           <div class="row" style="gap:6px">
             <button data-act="log-indian" data-id="${f.id}" class="vf-btn vf-btn-sm vf-btn-primary">1-Tap → ${indianMeal}</button>
-            <button data-act="scale-indian-open" data-id="${f.id}" class="vf-btn vf-btn-sm vf-btn-muted">Scale Qty</button>
+            <button data-act="scale-indian-open" data-id="${f.id}" class="vf-btn vf-btn-sm vf-btn-muted">${getBase100Unit(f) ? `Weigh (${getBase100Unit(f)})` : 'Scale Qty'}</button>
           </div>
         </div>`;
         }).join('');
@@ -1946,19 +2031,23 @@
               <div><h3 class="h2">Indian Food DB (${INDIAN_FOOD_DB.length})</h3><p class="sub">North &amp; pan-Indian · HealthifyMe-ref portions + Fiber</p></div>
               <button data-act="close-indian" class="icon-btn">${ic('x')}</button>
             </div>
-            <input data-inp="indian-search" value="${esc(indianSearch)}" placeholder="Search roti, fruits, badam, sprouts, egg white, dalia, green tea..." class="vf-input" />
+            <input data-inp="indian-search" value="${esc(indianSearch)}" placeholder="Search dalia, tomato, chicken, dal, atta (raw/cooked)..." class="vf-input" />
             <div class="stack-sm" style="gap:6px">
               <div class="between" style="font-size:11px;color:var(--vf-text-m)"><strong style="text-transform:uppercase;letter-spacing:.03em">Log to Meal</strong></div>
               <div class="row" style="gap:6px">${MEAL_TYPES.map((m) => `<button data-act="indian-meal" data-val="${m}" class="chip ${indianMeal === m ? 'on' : ''}">${m}</button>`).join('')}</div>
               <div class="row" style="gap:6px">${[['all', 'All'], ['veg', 'Veg'], ['egg', 'Egg'], ['nonveg', 'Non-Veg']].map(([v, l]) => `<button data-act="indian-type" data-val="${v}" class="chip-sm" style="${indianDietType === v ? 'background:var(--vf-indigo-soft);color:var(--vf-indigo-ink);border-color:rgba(99,102,241,0.35);font-weight:600' : ''}">${l}</button>`).join('')}</div>
-              <div class="row" style="gap:6px">${[['all', 'All Goals'], ['hp', 'High Protein (12g+)'], ['hf', 'High Fiber (5g+)'], ['lowcal', 'Low Cal (≤150)']].map(([v, l]) => `<button data-act="indian-tag" data-val="${v}" class="chip-sm" style="${indianTag === v ? 'background:var(--vf-teal-soft);color:var(--vf-teal-ink);border-color:rgba(20,184,166,0.4);font-weight:600' : ''}">${l}</button>`).join('')}</div>
+              <div class="row" style="gap:6px">${[['all', 'All'], ['raw', 'Raw / Dry'], ['hp', 'High Protein (12g+)'], ['hf', 'High Fiber (5g+)'], ['lowcal', 'Low Cal (≤150)']].map(([v, l]) => `<button data-act="indian-tag" data-val="${v}" class="chip-sm" style="${indianTag === v ? 'background:var(--vf-teal-soft);color:var(--vf-teal-ink);border-color:rgba(20,184,166,0.4);font-weight:600' : ''}">${l}</button>`).join('')}</div>
               <div class="cat-scroll">${INDIAN_FOOD_CATS.map((c) => `<button data-act="indian-cat" data-val="${esc(c)}" class="chip ${indianCat === c ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>
             </div>
             ${indianScaleItem ? `<form data-form="scale-indian" class="vf-card stack-sm" style="background:var(--vf-teal-soft);border-color:rgba(20,184,166,0.38)">
-              <div class="between"><strong style="font-size:12px">Scale "${esc(indianScaleItem.name)}" → ${indianMeal}</strong><button type="button" data-act="cancel-indian-scale" class="icon-btn" style="width:28px;height:28px">${ic('x', 13)}</button></div>
-              <div class="sub">${esc(indianScaleItem.serving)} (1×)</div>
-              <div class="row" style="gap:6px">${[0.5, 1, 1.5, 2, 3, 4].map((q) => `<button type="button" data-act="indian-qty-chip" data-val="${q}" class="chip-sm">${q}×</button>`).join('')}</div>
-              <label class="field">Quantity multiplier<input name="qty" data-inp="indian-scale-qty" inputmode="decimal" value="1" class="vf-input tabular-nums" /></label>
+              <div class="between"><strong style="font-size:12px">${getBase100Unit(indianScaleItem) ? 'Weigh' : 'Scale'} "${esc(indianScaleItem.name)}" → ${indianMeal}</strong><button type="button" data-act="cancel-indian-scale" class="icon-btn" style="width:28px;height:28px">${ic('x', 13)}</button></div>
+              <div class="sub">${esc(indianScaleItem.serving)} (base reference)</div>
+              ${getBase100Unit(indianScaleItem)
+                ? `<div class="row" style="gap:6px">${[25, 50, 75, 100, 150, 200].map((g) => `<button type="button" data-act="indian-gram-chip" data-val="${g}" class="chip-sm">${g}${getBase100Unit(indianScaleItem)}</button>`).join('')}</div>
+                   <label class="field">Exact weight (${getBase100Unit(indianScaleItem)})<input name="grams" data-inp="indian-scale-grams" inputmode="decimal" value="100" class="vf-input tabular-nums" /></label>
+                   <input type="hidden" name="qty" data-inp="indian-scale-qty" value="1" />`
+                : `<div class="row" style="gap:6px">${[0.5, 1, 1.5, 2, 3, 4].map((q) => `<button type="button" data-act="indian-qty-chip" data-val="${q}" class="chip-sm">${q}×</button>`).join('')}</div>
+                   <label class="field">Quantity multiplier<input name="qty" data-inp="indian-scale-qty" inputmode="decimal" value="1" class="vf-input tabular-nums" /></label>`}
               <div class="grid-5">
                 <label class="field">Kcal<input name="calories" data-indian-scale-field="calories" inputmode="numeric" value="${indianScaleItem.calories}" class="vf-input tabular-nums" /></label>
                 <label class="field">P<input name="protein" data-indian-scale-field="protein" inputmode="decimal" value="${indianScaleItem.protein}" class="vf-input tabular-nums" /></label>
@@ -2017,7 +2106,7 @@
           <div style="width:34px;height:34px;border-radius:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald);display:flex;align-items:center;justify-content:center">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M4.5 6.5L10.5 18.5L19.5 6.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="17.5" r="2.2" fill="#6366F1"/></svg>
           </div>
-          <div><div style="font-weight:700;font-size:15px">Vfit2027</div><div style="font-size:11px;color:var(--vf-text-m)">v9 · 361 Indian Foods</div></div>
+          <div><div style="font-weight:700;font-size:15px">Vfit2027</div><div style="font-size:11px;color:var(--vf-text-m)">v10 · 437 Raw+Cooked</div></div>
         </div>`;
         const footer = `<div class="stack-sm" style="padding:12px;border-top:1px solid var(--vf-border)">
           <button data-act="toggle-blur" class="vf-btn vf-btn-sm ${state.settings.privacyBlurActive ? 'vf-btn-amber' : 'vf-btn-secondary'}" style="width:100%;justify-content:space-between"><span class="row" style="gap:6px">${ic(state.settings.privacyBlurActive ? 'eyeOff' : 'eye', 14)} Privacy Blur</span><span>${state.settings.privacyBlurActive ? 'ON' : 'OFF'}</span></button>
@@ -2027,10 +2116,10 @@
 
         root.innerHTML = `
           <aside class="vf-sidebar">${brand}<nav style="flex:1;padding:10px;overflow-y:auto" class="stack-sm">${navHtml}</nav>${footer}</aside>
-          ${drawerOpen ? `<div class="vf-drawer-wrap" data-overlay="drawer"><div class="vf-drawer-left"><div class="between" style="padding:12px 14px;border-bottom:1px solid var(--vf-border)"><strong>Vfit2027 v9</strong><button data-act="close-drawer" class="icon-btn">${ic('x')}</button></div><nav style="flex:1;padding:10px;overflow-y:auto">${navHtml}</nav>${footer}</div><div style="flex:1" data-act="close-drawer"></div></div>` : ''}
+          ${drawerOpen ? `<div class="vf-drawer-wrap" data-overlay="drawer"><div class="vf-drawer-left"><div class="between" style="padding:12px 14px;border-bottom:1px solid var(--vf-border)"><strong>Vfit2027 v10</strong><button data-act="close-drawer" class="icon-btn">${ic('x')}</button></div><nav style="flex:1;padding:10px;overflow-y:auto">${navHtml}</nav>${footer}</div><div style="flex:1" data-act="close-drawer"></div></div>` : ''}
           <div class="vf-main-col">
             <header class="vf-topbar">
-              <div class="row"><button data-act="open-drawer" class="icon-btn">${ic('menu', 20)}</button><strong>Vfit2027</strong><span class="vf-pill" style="font-size:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald-ink)">v9</span></div>
+              <div class="row"><button data-act="open-drawer" class="icon-btn">${ic('menu', 20)}</button><strong>Vfit2027</strong><span class="vf-pill" style="font-size:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald-ink)">v10</span></div>
               <button data-act="toggle-blur" class="vf-btn vf-btn-sm ${state.settings.privacyBlurActive ? 'vf-btn-amber' : 'vf-btn-secondary'}">${ic(state.settings.privacyBlurActive ? 'eyeOff' : 'eye', 14)} ${state.settings.privacyBlurActive ? 'Blurred' : 'Blur'}</button>
             </header>
             <main class="vf-main">${main}</main>
@@ -2136,6 +2225,20 @@
         }
         else if (act === 'scale-indian-open') { indianScaleItem = INDIAN_FOOD_DB.find((x) => x.id === el.dataset.id) || null; render(); }
         else if (act === 'cancel-indian-scale') { indianScaleItem = null; render(); }
+        else if (act === 'indian-gram-chip' && indianScaleItem) {
+          const g = Math.max(1, Number(el.dataset.val) || 100);
+          const q = g / 100;
+          const f = el.closest('form');
+          if (f) {
+            const gi = f.querySelector('[data-inp="indian-scale-grams"]'); if (gi) gi.value = g;
+            const qi = f.querySelector('[data-inp="indian-scale-qty"]'); if (qi) qi.value = round1(q * 100) / 100;
+            f.querySelector('[data-indian-scale-field="calories"]').value = Math.round(indianScaleItem.calories * q);
+            f.querySelector('[data-indian-scale-field="protein"]').value = round1(indianScaleItem.protein * q);
+            f.querySelector('[data-indian-scale-field="carbs"]').value = round1(indianScaleItem.carbs * q);
+            f.querySelector('[data-indian-scale-field="fat"]').value = round1(indianScaleItem.fat * q);
+            f.querySelector('[data-indian-scale-field="fiber"]').value = round1(indianScaleItem.fiber * q);
+          }
+        }
         else if (act === 'indian-qty-chip' && indianScaleItem) {
           const q = Number(el.dataset.val) || 1;
           const f = el.closest('form');
@@ -2509,6 +2612,19 @@
             const fib = f.querySelector('[data-scale-field="fiber"]');
             if (fib) fib.value = round1((scalingItem.fiber || 0) * q);
           }
+        } else if (el.dataset.inp === 'indian-scale-grams' && indianScaleItem) {
+          const g = Math.max(0, Number(el.value) || 0);
+          const q = g / 100;
+          const f = el.closest('form');
+          if (f) {
+            const qi = f.querySelector('[data-inp="indian-scale-qty"]'); if (qi) qi.value = q;
+            f.querySelector('[data-indian-scale-field="calories"]').value = Math.round(indianScaleItem.calories * q);
+            f.querySelector('[data-indian-scale-field="protein"]').value = round1(indianScaleItem.protein * q);
+            f.querySelector('[data-indian-scale-field="carbs"]').value = round1(indianScaleItem.carbs * q);
+            f.querySelector('[data-indian-scale-field="fat"]').value = round1(indianScaleItem.fat * q);
+            const fib = f.querySelector('[data-indian-scale-field="fiber"]');
+            if (fib) fib.value = round1(indianScaleItem.fiber * q);
+          }
         } else if (el.dataset.inp === 'indian-scale-qty' && indianScaleItem) {
           const q = Math.max(0.1, Number(el.value) || 1);
           const f = el.closest('form');
@@ -2592,8 +2708,13 @@
           d.meals.push(en); scalingItem = null; persist(); render(); toast(`Logged ${q}× "${en.name}" to ${savedMeal}`, 'success', () => { d.meals = d.meals.filter((m) => m.id !== en.id); persist(); });
         }
         else if (kind === 'scale-indian' && indianScaleItem) {
-          const q = Math.max(0.1, Number(fd.get('qty')) || 1), d = ensureDay();
-          const servingTxt = q === 1 ? indianScaleItem.serving : `${q}× ${indianScaleItem.serving}`;
+          const u100 = getBase100Unit(indianScaleItem);
+          const rawGrams = fd.get('grams');
+          const gNum = u100 && rawGrams !== null && rawGrams !== '' ? Math.max(1, round1(rawGrams)) : null;
+          const q = gNum !== null ? gNum / 100 : Math.max(0.1, Number(fd.get('qty')) || 1), d = ensureDay();
+          const servingTxt = gNum !== null
+            ? `${gNum}${u100}${indianScaleItem.isRaw ? ' raw' : ''}`
+            : (q === 1 ? indianScaleItem.serving : `${q}× ${indianScaleItem.serving}`);
           const en = { id: uid('m'), meal: indianMeal, name: indianScaleItem.name, serving: servingTxt, calories: Math.round(Number(fd.get('calories')) || 0), protein: round1(fd.get('protein')), carbs: round1(fd.get('carbs')), fat: round1(fd.get('fat')), fiber: round1(fd.get('fiber')), sourceIndianFoodId: indianScaleItem.id, createdAt: new Date().toISOString() };
           d.meals.push(en);
           if (fd.get('saveLib')) {
