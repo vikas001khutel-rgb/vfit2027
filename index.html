@@ -350,7 +350,7 @@
             currentWeightKg: Number(raw.profile && raw.profile.currentWeightKg) || base.profile.currentWeightKg,
             targetWeightKg: Number(raw.profile && raw.profile.targetWeightKg) || base.profile.targetWeightKg,
             goalType: (raw.profile && raw.profile.goalType) || base.profile.goalType,
-            weeklyPaceKg: Number(raw.profile && raw.profile.weeklyPaceKg ?? base.profile.weeklyPaceKg),
+            weeklyPaceKg: Number((raw.profile && raw.profile.weeklyPaceKg) ?? base.profile.weeklyPaceKg),
             age: Number(raw.profile && raw.profile.age) || base.profile.age,
             gender: (raw.profile && raw.profile.gender) || base.profile.gender,
             heightCm: Number(raw.profile && raw.profile.heightCm) || base.profile.heightCm,
