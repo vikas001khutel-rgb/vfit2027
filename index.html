@@ -25,6 +25,7 @@
       --vf-emerald: #10B981; --vf-emerald-hover: #059669; --vf-emerald-soft: rgba(16,185,129,0.12); --vf-emerald-ink: #047857;
       --vf-indigo: #6366F1; --vf-indigo-soft: rgba(99,102,241,0.12); --vf-indigo-ink: #4338CA;
       --vf-amber: #F59E0B; --vf-amber-soft: rgba(245,158,11,0.14); --vf-amber-ink: #B45309;
+      --vf-teal: #0D9488; --vf-teal-soft: rgba(20,184,166,0.13); --vf-teal-ink: #0F766E;
       --vf-rose: #EF4444; --vf-rose-soft: rgba(239,68,68,0.12); --vf-rose-ink: #B91C1C;
       --vf-shadow: 0 1px 2px rgba(15,23,42,0.05); --vf-pop: 0 16px 40px rgba(15,23,42,0.16);
     }
@@ -34,6 +35,7 @@
       --vf-emerald: #10B981; --vf-emerald-hover: #059669; --vf-emerald-soft: rgba(16,185,129,0.16); --vf-emerald-ink: #34D399;
       --vf-indigo: #6366F1; --vf-indigo-soft: rgba(99,102,241,0.18); --vf-indigo-ink: #818CF8;
       --vf-amber: #F59E0B; --vf-amber-soft: rgba(245,158,11,0.18); --vf-amber-ink: #FCD34D;
+      --vf-teal: #14B8A6; --vf-teal-soft: rgba(20,184,166,0.18); --vf-teal-ink: #2DD4BF;
       --vf-rose: #EF4444; --vf-rose-soft: rgba(239,68,68,0.16); --vf-rose-ink: #FCA5A5;
       --vf-shadow: 0 1px 2px rgba(0,0,0,0.35); --vf-pop: 0 20px 46px rgba(0,0,0,0.58);
     }
@@ -124,10 +126,22 @@
     .grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .grid-meas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .macro-home-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .cat-scroll { display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; scrollbar-width: none; }
+    .cat-scroll::-webkit-scrollbar { display: none; }
+    .cat-scroll .chip { flex-shrink: 0; }
+    .diet-dot { display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px; border-radius: 3px; border: 1.5px solid #10B981; flex-shrink: 0; }
+    .diet-dot::after { content: ''; width: 5px; height: 5px; border-radius: 999px; background: #10B981; }
+    .diet-dot.egg { border-color: #D97706; }
+    .diet-dot.egg::after { background: #D97706; }
+    .diet-dot.nonveg { border-color: #DC2626; }
+    .diet-dot.nonveg::after { background: #DC2626; }
     @media (min-width: 720px) {
       .grid-2 { grid-template-columns: repeat(2, 1fr); }
       .grid-4 { grid-template-columns: repeat(4, 1fr); }
+      .grid-5 { grid-template-columns: repeat(5, 1fr); }
       .grid-meas { grid-template-columns: repeat(4, 1fr); }
     }
     .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--vf-text-2); min-width: 0; }
@@ -211,7 +225,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=6', { updateViaCache: 'none' }).then((reg) => {
+        navigator.serviceWorker.register('./sw.js?v=7', { updateViaCache: 'none' }).then((reg) => {
           reg.update().catch(() => {});
         }).catch(() => {});
       });
@@ -317,6 +331,8 @@
         play: '<polygon points="6 4 20 12 6 20 6 4"/>',
         pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
         bookmark: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
+        search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+        database: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/>',
       };
       const ic = (name, size = 16) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
       const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -359,12 +375,109 @@
       const defaultSpend = () => ({ monthlyBudget: 15000, expenses: [] });
       const defaultWorkouts = () => ({ sessions: [], routines: [] });
 
+      const INDIAN_FOOD_CATS = ['All', 'Roti & Rice', 'Dal & Sabzi', 'Protein', 'Breakfast', 'Dairy & Drinks', 'Fruits & Snacks'];
+      const INDIAN_FOOD_DB = [
+        // Roti & Rice
+        { id: 'in_roti', name: 'Wheat Roti / Chapati', cat: 'Roti & Rice', type: 'veg', serving: '1 medium (~35g atta)', calories: 105, protein: 3.5, carbs: 21, fat: 0.7, fiber: 2.8 },
+        { id: 'in_roti_ghee', name: 'Roti with Ghee (1 tsp)', cat: 'Roti & Rice', type: 'veg', serving: '1 medium', calories: 150, protein: 3.5, carbs: 21, fat: 5.7, fiber: 2.8 },
+        { id: 'in_bajra_roti', name: 'Bajra Roti', cat: 'Roti & Rice', type: 'veg', serving: '1 medium (~40g)', calories: 120, protein: 3.8, carbs: 22, fat: 1.8, fiber: 3.6 },
+        { id: 'in_jowar_roti', name: 'Jowar Roti', cat: 'Roti & Rice', type: 'veg', serving: '1 medium (~40g)', calories: 115, protein: 3.5, carbs: 23, fat: 1.0, fiber: 3.2 },
+        { id: 'in_missi_roti', name: 'Besan Missi Roti', cat: 'Roti & Rice', type: 'veg', serving: '1 medium', calories: 145, protein: 6.5, carbs: 20, fat: 4.2, fiber: 3.8 },
+        { id: 'in_multigrain_roti', name: 'Multigrain Roti', cat: 'Roti & Rice', type: 'veg', serving: '1 medium', calories: 115, protein: 4.2, carbs: 20, fat: 1.6, fiber: 3.5 },
+        { id: 'in_makki_roti', name: 'Makki ki Roti', cat: 'Roti & Rice', type: 'veg', serving: '1 medium (~45g)', calories: 145, protein: 3.0, carbs: 28, fat: 2.2, fiber: 3.2 },
+        { id: 'in_white_rice', name: 'Steamed White Rice', cat: 'Roti & Rice', type: 'veg', serving: '1 katori cooked (150g)', calories: 195, protein: 3.8, carbs: 42, fat: 0.4, fiber: 0.6 },
+        { id: 'in_brown_rice', name: 'Brown Rice', cat: 'Roti & Rice', type: 'veg', serving: '1 katori cooked (150g)', calories: 168, protein: 3.8, carbs: 35, fat: 1.4, fiber: 2.7 },
+        { id: 'in_jeera_rice', name: 'Jeera Rice', cat: 'Roti & Rice', type: 'veg', serving: '1 katori (150g)', calories: 230, protein: 4.0, carbs: 41, fat: 5.2, fiber: 0.9 },
+        { id: 'in_veg_pulao', name: 'Veg Pulao', cat: 'Roti & Rice', type: 'veg', serving: '1 katori (180g)', calories: 245, protein: 5.0, carbs: 40, fat: 7.0, fiber: 2.8 },
+        { id: 'in_khichdi', name: 'Moong Dal Khichdi', cat: 'Roti & Rice', type: 'veg', serving: '1 bowl (250g)', calories: 240, protein: 8.5, carbs: 41, fat: 4.2, fiber: 3.5 },
+        // Dal & Sabzi
+        { id: 'in_dal_tadka', name: 'Yellow Dal Tadka (Arhar/Toor)', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (150g)', calories: 165, protein: 7.5, carbs: 22, fat: 5.2, fiber: 4.5 },
+        { id: 'in_moong_dal', name: 'Yellow Moong Dal', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (150g)', calories: 145, protein: 8.0, carbs: 21, fat: 3.2, fiber: 4.2 },
+        { id: 'in_masoor_dal', name: 'Masoor Dal', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (150g)', calories: 150, protein: 8.2, carbs: 22, fat: 3.0, fiber: 4.8 },
+        { id: 'in_chana_dal', name: 'Chana Dal', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (150g)', calories: 175, protein: 8.8, carbs: 24, fat: 4.5, fiber: 5.5 },
+        { id: 'in_dal_makhani', name: 'Dal Makhani (Home-style)', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (180g)', calories: 280, protein: 10.5, carbs: 28, fat: 13.5, fiber: 6.2 },
+        { id: 'in_rajma', name: 'Rajma Masala', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (180g)', calories: 215, protein: 9.5, carbs: 30, fat: 6.2, fiber: 7.5 },
+        { id: 'in_chole', name: 'Chole / Chana Masala', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (180g)', calories: 240, protein: 9.5, carbs: 32, fat: 8.0, fiber: 7.8 },
+        { id: 'in_kala_chana_curry', name: 'Kala Chana Curry', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (180g)', calories: 210, protein: 10.0, carbs: 29, fat: 5.8, fiber: 8.2 },
+        { id: 'in_kadhi', name: 'Kadhi Pakora', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (180g)', calories: 190, protein: 5.5, carbs: 18, fat: 10.5, fiber: 2.2 },
+        { id: 'in_lobiya', name: 'Lobiya / Black-eyed Pea Curry', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (180g)', calories: 195, protein: 9.0, carbs: 28, fat: 5.0, fiber: 6.5 },
+        { id: 'in_soya_curry', name: 'Soya Chunk Curry', cat: 'Dal & Sabzi', type: 'veg', serving: '50g dry cooked', calories: 235, protein: 26.5, carbs: 18, fat: 6.0, fiber: 6.8 },
+        { id: 'in_palak_paneer', name: 'Palak Paneer (Home-style)', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (180g)', calories: 265, protein: 13.5, carbs: 10, fat: 19.0, fiber: 3.2 },
+        { id: 'in_matar_paneer', name: 'Matar Paneer', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (180g)', calories: 290, protein: 13.0, carbs: 16, fat: 19.5, fiber: 3.8 },
+        { id: 'in_kadai_paneer', name: 'Kadai Paneer', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (180g)', calories: 310, protein: 14.0, carbs: 12, fat: 22.5, fiber: 3.0 },
+        { id: 'in_shahi_paneer', name: 'Shahi Paneer (Home-style)', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (180g)', calories: 320, protein: 12.5, carbs: 14, fat: 23.5, fiber: 2.0 },
+        { id: 'in_aloo_gobhi', name: 'Aloo Gobhi', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (150g)', calories: 165, protein: 3.2, carbs: 20, fat: 7.8, fiber: 3.6 },
+        { id: 'in_bhindi', name: 'Bhindi Masala', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (150g)', calories: 135, protein: 2.8, carbs: 14, fat: 7.5, fiber: 4.4 },
+        { id: 'in_lauki', name: 'Lauki / Bottle Gourd Sabzi', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (150g)', calories: 85, protein: 1.8, carbs: 9, fat: 4.5, fiber: 2.6 },
+        { id: 'in_tori', name: 'Tinda / Tori Sabzi', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (150g)', calories: 80, protein: 1.5, carbs: 8, fat: 4.4, fiber: 2.4 },
+        { id: 'in_mix_veg', name: 'Mix Veg Sabzi', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (150g)', calories: 145, protein: 3.5, carbs: 16, fat: 7.2, fiber: 4.0 },
+        { id: 'in_baingan_bharta', name: 'Baingan Bharta', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (150g)', calories: 140, protein: 2.2, carbs: 13, fat: 8.5, fiber: 4.2 },
+        { id: 'in_sarson_saag', name: 'Sarson ka Saag', cat: 'Dal & Sabzi', type: 'veg', serving: '1 katori (180g)', calories: 155, protein: 5.0, carbs: 12, fat: 9.5, fiber: 5.2 },
+        { id: 'in_kachumber', name: 'Kachumber Salad', cat: 'Dal & Sabzi', type: 'veg', serving: '1 bowl (150g)', calories: 40, protein: 1.5, carbs: 8, fat: 0.3, fiber: 2.5 },
+        // Protein
+        { id: 'in_paneer_raw', name: 'Paneer (Raw, Full-fat)', cat: 'Protein', type: 'veg', serving: '100g', calories: 265, protein: 18.0, carbs: 3.4, fat: 20.0, fiber: 0 },
+        { id: 'in_paneer_lowfat', name: 'Low-Fat Paneer', cat: 'Protein', type: 'veg', serving: '100g', calories: 175, protein: 21.0, carbs: 3.5, fat: 8.5, fiber: 0 },
+        { id: 'in_paneer_bhurji', name: 'Paneer Bhurji', cat: 'Protein', type: 'veg', serving: '1 katori (150g)', calories: 295, protein: 19.0, carbs: 6.0, fat: 21.5, fiber: 1.2 },
+        { id: 'in_soya_boiled', name: 'Soya Chunks (Boiled)', cat: 'Protein', type: 'veg', serving: '50g dry weight', calories: 172, protein: 26.0, carbs: 16.5, fat: 0.3, fiber: 6.5 },
+        { id: 'in_kala_chana_chaat', name: 'Boiled Kala Chana Chaat', cat: 'Protein', type: 'veg', serving: '1 bowl (150g)', calories: 185, protein: 9.5, carbs: 29.0, fat: 3.0, fiber: 8.0 },
+        { id: 'in_sprouts', name: 'Moong Sprouts Salad', cat: 'Protein', type: 'veg', serving: '1 bowl (150g)', calories: 125, protein: 8.5, carbs: 21.0, fat: 0.8, fiber: 5.8 },
+        { id: 'in_tofu', name: 'Tofu (Firm)', cat: 'Protein', type: 'veg', serving: '100g', calories: 115, protein: 13.0, carbs: 2.5, fat: 6.0, fiber: 1.5 },
+        { id: 'in_whey', name: 'Whey Protein (1 Scoop)', cat: 'Protein', type: 'veg', serving: '1 scoop (~30g)', calories: 120, protein: 24.0, carbs: 2.5, fat: 1.5, fiber: 0.5 },
+        { id: 'in_egg_whole', name: 'Boiled Whole Egg', cat: 'Protein', type: 'egg', serving: '1 large egg', calories: 78, protein: 6.3, carbs: 0.6, fat: 5.3, fiber: 0 },
+        { id: 'in_egg_white', name: 'Boiled Egg White', cat: 'Protein', type: 'egg', serving: '1 large egg white', calories: 17, protein: 3.6, carbs: 0.2, fat: 0.1, fiber: 0 },
+        { id: 'in_omelette', name: 'Masala Omelette (2 Eggs)', cat: 'Protein', type: 'egg', serving: '2 eggs, 1 tsp oil', calories: 195, protein: 12.8, carbs: 2.5, fat: 14.8, fiber: 0.6 },
+        { id: 'in_egg_bhurji', name: 'Egg Bhurji (2 Eggs)', cat: 'Protein', type: 'egg', serving: '2 eggs, onion-tomato', calories: 210, protein: 13.0, carbs: 4.5, fat: 15.5, fiber: 1.0 },
+        { id: 'in_chicken_breast', name: 'Chicken Breast (Grilled/Boiled)', cat: 'Protein', type: 'nonveg', serving: '100g cooked', calories: 165, protein: 31.0, carbs: 0, fat: 3.6, fiber: 0 },
+        { id: 'in_chicken_curry', name: 'Chicken Curry (Home-style)', cat: 'Protein', type: 'nonveg', serving: '1 katori (180g)', calories: 255, protein: 26.0, carbs: 6.0, fat: 14.0, fiber: 1.2 },
+        { id: 'in_tandoori_chicken', name: 'Tandoori Chicken', cat: 'Protein', type: 'nonveg', serving: '1 leg/thigh (~150g)', calories: 240, protein: 28.0, carbs: 3.0, fat: 12.5, fiber: 0.5 },
+        { id: 'in_fish_curry', name: 'Fish Curry / Grilled Fish', cat: 'Protein', type: 'nonveg', serving: '150g (Rohu/Basa)', calories: 215, protein: 27.0, carbs: 4.0, fat: 10.0, fiber: 0.5 },
+        // Breakfast
+        { id: 'in_aloo_paratha', name: 'Aloo Paratha', cat: 'Breakfast', type: 'veg', serving: '1 medium (1 tsp ghee)', calories: 265, protein: 5.5, carbs: 38.0, fat: 10.0, fiber: 3.8 },
+        { id: 'in_paneer_paratha', name: 'Paneer Paratha', cat: 'Breakfast', type: 'veg', serving: '1 medium (1 tsp ghee)', calories: 310, protein: 12.0, carbs: 33.0, fat: 14.5, fiber: 3.4 },
+        { id: 'in_gobhi_paratha', name: 'Gobhi Paratha', cat: 'Breakfast', type: 'veg', serving: '1 medium (1 tsp ghee)', calories: 240, protein: 5.5, carbs: 34.0, fat: 9.0, fiber: 4.0 },
+        { id: 'in_plain_paratha', name: 'Methi / Plain Paratha', cat: 'Breakfast', type: 'veg', serving: '1 medium (1 tsp ghee)', calories: 210, protein: 5.0, carbs: 29.0, fat: 8.2, fiber: 3.5 },
+        { id: 'in_besan_chilla', name: 'Besan Chilla', cat: 'Breakfast', type: 'veg', serving: '1 medium (~60g besan)', calories: 175, protein: 8.5, carbs: 22.0, fat: 5.8, fiber: 4.2 },
+        { id: 'in_moong_chilla', name: 'Moong Dal Chilla', cat: 'Breakfast', type: 'veg', serving: '1 medium', calories: 160, protein: 9.0, carbs: 20.0, fat: 4.8, fiber: 3.8 },
+        { id: 'in_poha', name: 'Veg Poha', cat: 'Breakfast', type: 'veg', serving: '1 plate (200g)', calories: 240, protein: 4.5, carbs: 39.0, fat: 7.0, fiber: 3.2 },
+        { id: 'in_upma', name: 'Veg Upma', cat: 'Breakfast', type: 'veg', serving: '1 bowl (200g)', calories: 230, protein: 5.2, carbs: 36.0, fat: 7.2, fiber: 3.0 },
+        { id: 'in_dalia', name: 'Namkeen Dalia (Cracked Wheat)', cat: 'Breakfast', type: 'veg', serving: '1 bowl (250g)', calories: 215, protein: 6.8, carbs: 36.0, fat: 4.8, fiber: 5.8 },
+        { id: 'in_oats_plain', name: 'Plain Rolled Oats (Dry)', cat: 'Breakfast', type: 'veg', serving: '50g dry', calories: 190, protein: 6.5, carbs: 33.5, fat: 3.5, fiber: 5.0 },
+        { id: 'in_oats_masala', name: 'Masala Oats (Dry)', cat: 'Breakfast', type: 'veg', serving: '50g dry', calories: 185, protein: 6.5, carbs: 31.0, fat: 3.8, fiber: 4.8 },
+        { id: 'in_idli_sambar', name: 'Idli + Sambar', cat: 'Breakfast', type: 'veg', serving: '2 idli + 1 katori sambar', calories: 215, protein: 6.5, carbs: 41.0, fat: 2.4, fiber: 3.6 },
+        { id: 'in_dosa_sambar', name: 'Plain Dosa + Sambar', cat: 'Breakfast', type: 'veg', serving: '1 medium dosa + sambar', calories: 240, protein: 6.2, carbs: 38.0, fat: 6.8, fiber: 3.4 },
+        { id: 'in_pb_toast', name: 'Brown Bread + Peanut Butter', cat: 'Breakfast', type: 'veg', serving: '2 slices + 1 tbsp PB', calories: 255, protein: 9.5, carbs: 29.0, fat: 11.2, fiber: 4.6 },
+        // Dairy & Drinks
+        { id: 'in_milk_toned', name: 'Toned Milk', cat: 'Dairy & Drinks', type: 'veg', serving: '1 glass (250ml)', calories: 150, protein: 7.5, carbs: 12.0, fat: 7.5, fiber: 0 },
+        { id: 'in_milk_lowfat', name: 'Double Toned / Low-Fat Milk', cat: 'Dairy & Drinks', type: 'veg', serving: '1 glass (250ml)', calories: 115, protein: 7.5, carbs: 12.0, fat: 3.8, fiber: 0 },
+        { id: 'in_milk_full', name: 'Full Cream Milk', cat: 'Dairy & Drinks', type: 'veg', serving: '1 glass (250ml)', calories: 215, protein: 8.0, carbs: 12.0, fat: 15.0, fiber: 0 },
+        { id: 'in_curd', name: 'Plain Curd / Dahi (Toned)', cat: 'Dairy & Drinks', type: 'veg', serving: '1 katori (150g)', calories: 95, protein: 5.2, carbs: 7.0, fat: 4.8, fiber: 0 },
+        { id: 'in_greek_yogurt', name: 'Greek Yogurt / Hung Curd', cat: 'Dairy & Drinks', type: 'veg', serving: '150g plain', calories: 115, protein: 14.5, carbs: 5.5, fat: 3.5, fiber: 0 },
+        { id: 'in_chaas', name: 'Masala Chaas / Buttermilk', cat: 'Dairy & Drinks', type: 'veg', serving: '1 glass (250ml)', calories: 55, protein: 2.5, carbs: 5.0, fat: 2.6, fiber: 0.3 },
+        { id: 'in_lassi', name: 'Sweet Lassi', cat: 'Dairy & Drinks', type: 'veg', serving: '1 glass (250ml)', calories: 220, protein: 6.0, carbs: 34.0, fat: 6.5, fiber: 0 },
+        { id: 'in_chai', name: 'Milk Chai (1 tsp sugar)', cat: 'Dairy & Drinks', type: 'veg', serving: '1 cup (150ml)', calories: 75, protein: 2.2, carbs: 10.5, fat: 2.5, fiber: 0 },
+        { id: 'in_black_coffee', name: 'Black Coffee (Unsweetened)', cat: 'Dairy & Drinks', type: 'veg', serving: '1 cup', calories: 5, protein: 0.3, carbs: 0, fat: 0, fiber: 0 },
+        { id: 'in_sattu', name: 'Chana Sattu Drink (Namkeen)', cat: 'Dairy & Drinks', type: 'veg', serving: '30g sattu + water', calories: 120, protein: 7.2, carbs: 18.0, fat: 1.8, fiber: 4.2 },
+        // Fruits & Snacks
+        { id: 'in_banana', name: 'Banana / Kela', cat: 'Fruits & Snacks', type: 'veg', serving: '1 medium (~100g)', calories: 95, protein: 1.1, carbs: 23.0, fat: 0.3, fiber: 2.6 },
+        { id: 'in_apple', name: 'Apple / Seb', cat: 'Fruits & Snacks', type: 'veg', serving: '1 medium (~150g)', calories: 80, protein: 0.4, carbs: 21.0, fat: 0.2, fiber: 3.6 },
+        { id: 'in_papaya', name: 'Papaya / Papita', cat: 'Fruits & Snacks', type: 'veg', serving: '1 bowl (150g)', calories: 65, protein: 0.8, carbs: 16.0, fat: 0.3, fiber: 2.6 },
+        { id: 'in_guava', name: 'Guava / Amrood', cat: 'Fruits & Snacks', type: 'veg', serving: '1 medium (~100g)', calories: 68, protein: 2.5, carbs: 14.0, fat: 0.9, fiber: 5.4 },
+        { id: 'in_roasted_chana', name: 'Roasted Chana', cat: 'Fruits & Snacks', type: 'veg', serving: '30g handful', calories: 110, protein: 6.2, carbs: 17.5, fat: 1.8, fiber: 4.6 },
+        { id: 'in_makhana', name: 'Roasted Makhana (1 tsp ghee)', cat: 'Fruits & Snacks', type: 'veg', serving: '1 bowl (25g)', calories: 125, protein: 2.5, carbs: 19.0, fat: 4.6, fiber: 2.2 },
+        { id: 'in_almonds', name: 'Almonds / Badam', cat: 'Fruits & Snacks', type: 'veg', serving: '10 pcs (~12g)', calories: 70, protein: 2.5, carbs: 2.5, fat: 6.0, fiber: 1.5 },
+        { id: 'in_peanuts', name: 'Roasted Peanuts', cat: 'Fruits & Snacks', type: 'veg', serving: '30g', calories: 170, protein: 7.8, carbs: 5.5, fat: 14.5, fiber: 2.6 },
+        { id: 'in_pb', name: 'Peanut Butter', cat: 'Fruits & Snacks', type: 'veg', serving: '1 tbsp (~16g)', calories: 95, protein: 4.0, carbs: 3.2, fat: 8.0, fiber: 1.2 },
+        { id: 'in_chia_flax', name: 'Chia / Flax Seeds', cat: 'Fruits & Snacks', type: 'veg', serving: '1 tbsp (~12g)', calories: 60, protein: 2.2, carbs: 5.0, fat: 3.8, fiber: 4.0 },
+        { id: 'in_ghee', name: 'Desi Ghee', cat: 'Fruits & Snacks', type: 'veg', serving: '1 tsp (5g)', calories: 45, protein: 0, carbs: 0, fat: 5.0, fiber: 0 },
+        { id: 'in_isabgol', name: 'Isabgol / Psyllium Husk', cat: 'Fruits & Snacks', type: 'veg', serving: '1 tbsp (7g)', calories: 20, protein: 0.2, carbs: 5.0, fat: 0, fiber: 5.0 },
+      ];
+
       const defaultState = () => ({
         schemaVersion: SCHEMA_VERSION, updatedAt: new Date().toISOString(),
         profile: {
           name: 'Vikas', startWeightKg: 82.0, currentWeightKg: 82.0, targetWeightKg: 74.0, goalType: 'Cut', weeklyPaceKg: 0.5,
           age: 28, gender: 'male', heightCm: 175, activityLevel: 'moderate',
-          targets: { calories: 2100, protein: 160, carbs: 210, fat: 65, waterMl: 3000 },
+          targets: { calories: 2100, protein: 160, carbs: 210, fat: 65, fiber: 30, waterMl: 3000 },
         },
         settings: {
           theme: 'light', privacyBlurActive: false,
@@ -391,7 +504,7 @@
             logs[k] = {
               date: k,
               weightKg: typeof v.weightKg === 'number' ? v.weightKg : null,
-              meals: Array.isArray(v.meals) ? v.meals : [],
+              meals: Array.isArray(v.meals) ? v.meals.map((m) => ({ ...m, fiber: round1(m.fiber || 0) })) : [],
               waterMl: Number(v.waterMl) || 0,
               waterEvents: Array.isArray(v.waterEvents) ? v.waterEvents : [],
               copyYesterdayDatesUsed: Array.isArray(v.copyYesterdayDatesUsed) ? v.copyYesterdayDatesUsed : [],
@@ -448,6 +561,7 @@
               protein: Number(rawTgt.protein) || base.profile.targets.protein,
               carbs: Number(rawTgt.carbs) || base.profile.targets.carbs,
               fat: Number(rawTgt.fat) || base.profile.targets.fat,
+              fiber: Number(rawTgt.fiber) || base.profile.targets.fiber,
               waterMl: Number(rawTgt.waterMl) || base.profile.targets.waterMl,
             },
           },
@@ -459,7 +573,7 @@
               measurements: Boolean(raw.settings && raw.settings.blurOnLaunch && raw.settings.blurOnLaunch.measurements),
             },
           },
-          savedFoods: Array.isArray(raw.savedFoods) ? raw.savedFoods : [],
+          savedFoods: Array.isArray(raw.savedFoods) ? raw.savedFoods.map((f) => ({ ...f, fiber: round1(f.fiber || 0) })) : [],
           dailyLogs: logs, measurements, workouts, sobriety: sob, spend,
         };
       };
@@ -477,7 +591,7 @@
       const saveRestore = (reason) => { try { localStorage.setItem(RESTORE_KEY, JSON.stringify({ savedAt: new Date().toISOString(), reason, state: JSON.parse(JSON.stringify(state)) })); } catch {} };
       const loadRestore = () => { try { const r = localStorage.getItem(RESTORE_KEY); return r ? JSON.parse(r) : null; } catch { return null; } };
 
-      const sumDay = (log) => (log.meals || []).reduce((a, m) => ({ calories: Math.round(a.calories + (+m.calories || 0)), protein: round1(a.protein + (+m.protein || 0)), carbs: round1(a.carbs + (+m.carbs || 0)), fat: round1(a.fat + (+m.fat || 0)) }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
+      const sumDay = (log) => (log.meals || []).reduce((a, m) => ({ calories: Math.round(a.calories + (+m.calories || 0)), protein: round1(a.protein + (+m.protein || 0)), carbs: round1(a.carbs + (+m.carbs || 0)), fat: round1(a.fat + (+m.fat || 0)), fiber: round1(a.fiber + (+m.fiber || 0)) }), { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 });
       const calcMetrics = (p) => {
         const hM = Math.max(1, p.heightCm / 100), w = Math.max(20, p.currentWeightKg), age = Math.max(12, p.age);
         const bmi = round1(w / (hM * hM));
@@ -489,8 +603,9 @@
         const pro = Math.round(w * (p.goalType === 'Bulk' ? 1.8 : 2.0));
         const fat = Math.max(40, Math.round((cal * 0.25) / 9));
         const carb = Math.round(Math.max(0, cal - pro * 4 - fat * 9) / 4);
+        const fiber = Math.max(25, Math.round((cal / 1000) * 14));
         const water = Math.max(2000, Math.round((w * 35) / 250) * 250);
-        return { bmi, cat, bmr, tdee, cal, pro, carb, fat, water };
+        return { bmi, cat, bmr, tdee, cal, pro, carb, fat, fiber, water };
       };
       const streakParts = (startIso) => {
         const ms = Math.max(0, Date.now() - new Date(startIso).getTime());
@@ -596,6 +711,7 @@
       // UI state
       let activeTab = 'home', selectedDate = todayKey(), drawerOpen = false, savedDrawerOpen = false;
       let savedSearch = '', savedMeal = 'Lunch', scalingItem = null, editSavedItem = null;
+      let indianDrawerOpen = false, indianSearch = '', indianCat = 'All', indianDietType = 'all', indianMeal = 'Lunch', indianScaleItem = null;
       let mealModal = null, weightModal = null, confirmModal = null, pinModalOpen = false;
       let habitModal = null, urgeModal = null, expenseModal = null, measModal = null;
       let routineModal = null; // { id?, name, exercises: [{ id, name, mode }], newExName }
@@ -640,7 +756,7 @@
 
       const bar = (val, max, color, overDanger = false, sm = false) => {
         const pct = Math.min(100, (Math.max(0, val) / Math.max(1, max)) * 100);
-        const bg = overDanger && val > max ? 'var(--vf-rose)' : color === 'indigo' ? 'var(--vf-indigo)' : color === 'amber' ? 'var(--vf-amber)' : 'var(--vf-emerald)';
+        const bg = overDanger && val > max ? 'var(--vf-rose)' : color === 'indigo' ? 'var(--vf-indigo)' : color === 'amber' ? 'var(--vf-amber)' : color === 'teal' ? 'var(--vf-teal)' : 'var(--vf-emerald)';
         return `<div class="vf-bar-track ${sm ? 'sm' : ''}"><div class="vf-bar-fill" style="width:${pct}%;background:${bg}"></div></div>`;
       };
       const isSectionBlurred = (key) => state.settings.privacyBlurActive && state.settings.blurOnLaunch[key] && !revealedSections[key];
@@ -785,8 +901,11 @@
               <div class="between-top"><div><h2 class="h2">Calories &amp; Macros</h2><button data-nav="diet" class="sub" style="padding:0;text-decoration:underline">Open Diet log →</button></div><button data-act="open-add-meal" class="vf-btn vf-btn-sm vf-btn-secondary">+ Meal</button></div>
               <div class="between tabular-nums"><div><span class="med-num">${tot.calories}</span> <span style="color:var(--vf-text-m);font-size:12px">/ ${p.targets.calories} kcal</span></div><span style="font-size:12px;font-weight:600;color:${remCal < 0 ? 'var(--vf-rose)' : 'var(--vf-emerald)'}">${remCal < 0 ? `${Math.abs(remCal)} over` : `${remCal} left`}</span></div>
               ${bar(tot.calories, p.targets.calories, 'emerald', true)}
-              <div class="grid-3 tabular-nums" style="font-size:11px">
-                ${[['Protein', tot.protein, p.targets.protein, 'indigo', false], ['Carbs', tot.carbs, p.targets.carbs, 'amber', true], ['Fat', tot.fat, p.targets.fat, 'emerald', true]].map(([l, v, t, c, od]) => `<div style="display:flex;flex-direction:column;gap:4px"><div class="between"><strong>${l}</strong><span style="color:var(--vf-text-m)">${round1(t - v)}g</span></div>${bar(v, t, c, od, true)}<span style="color:var(--vf-text-m)"><strong style="color:var(--vf-text)">${v}</strong>/${t}g</span></div>`).join('')}
+              <div class="macro-home-grid tabular-nums" style="font-size:11px">
+                ${[['Protein', tot.protein, p.targets.protein, 'indigo', false], ['Carbs', tot.carbs, p.targets.carbs, 'amber', true], ['Fat', tot.fat, p.targets.fat, 'emerald', true], ['Fiber', tot.fiber, p.targets.fiber, 'teal', false]].map(([l, v, t, c, od]) => {
+                  const rem = round1(t - v);
+                  return `<div style="display:flex;flex-direction:column;gap:4px"><div class="between"><strong>${l}</strong><span style="color:var(--vf-text-m)">${rem < 0 ? Math.abs(rem) + 'g +' : rem + 'g'}</span></div>${bar(v, t, c, od, true)}<span style="color:var(--vf-text-m)"><strong style="color:var(--vf-text)">${v}</strong>/${t}g</span></div>`;
+                }).join('')}
               </div>
             </div>
 
@@ -831,32 +950,36 @@
         const dup = (d.copyYesterdayDatesUsed || []).includes(yKey);
         return `<div class="stack">
           <div class="stack-sm">
-            <div><h1 class="h1">Diet &amp; Macros</h1><p class="sub">Manual-only logs. Zero presets, zero built-in food database, zero auto-estimates.</p></div>
+            <div><h1 class="h1">Diet, Indian DB &amp; Fiber</h1><p class="sub">Built-in North Indian food macros (${INDIAN_FOOD_DB.length} items) + manual logging + Saved Foods.</p></div>
             ${dateBar(`<div class="row">
-              <button data-act="open-add-meal" class="vf-btn vf-btn-sm vf-btn-primary">${ic('plus', 14)} Add Food</button>
-              <button data-act="open-saved" class="vf-btn vf-btn-sm vf-btn-secondary">${ic('book', 14)} Saved Foods (${state.savedFoods.length})</button>
+              <button data-act="open-indian-db" class="vf-btn vf-btn-sm vf-btn-primary">${ic('search', 14)} Indian Food DB</button>
+              <button data-act="open-add-meal" class="vf-btn vf-btn-sm vf-btn-secondary">${ic('plus', 14)} Manual</button>
+              <button data-act="open-saved" class="vf-btn vf-btn-sm vf-btn-secondary">${ic('book', 14)} Saved (${state.savedFoods.length})</button>
               <button data-act="copy-yesterday" class="vf-btn vf-btn-sm vf-btn-secondary">${ic('copy', 14)} Copy Yesterday</button>
             </div>`)}
           </div>
           ${dup ? `<div class="banner banner-amber"><span><strong>Soft warning:</strong> Already ran Copy Yesterday from ${yKey} into ${selectedDate}.</span></div>` : ''}
-          <div class="vf-card grid-4 tabular-nums">
-            ${[['Calories', tot.calories, tg.calories, 'kcal', 'emerald', true], ['Protein', tot.protein, tg.protein, 'g', 'indigo', false], ['Carbs', tot.carbs, tg.carbs, 'g', 'amber', true], ['Fat', tot.fat, tg.fat, 'g', 'emerald', true]].map(([l, v, t, u, c, od]) => {
+          <div class="vf-card grid-5 tabular-nums">
+            ${[['Calories', tot.calories, tg.calories, 'kcal', 'emerald', true], ['Protein', tot.protein, tg.protein, 'g', 'indigo', false], ['Carbs', tot.carbs, tg.carbs, 'g', 'amber', true], ['Fat', tot.fat, tg.fat, 'g', 'emerald', true], ['Fiber', tot.fiber, tg.fiber, 'g', 'teal', false]].map(([l, v, t, u, c, od]) => {
               const rem = round1(t - v);
-              return `<div style="display:flex;flex-direction:column;gap:5px"><div class="between" style="font-size:12px"><strong>${l}</strong><span style="font-weight:600;color:${rem < 0 && od ? 'var(--vf-rose)' : 'var(--vf-emerald)'}">${rem < 0 ? `${Math.abs(rem)} over` : `${rem} left`}</span></div><div><strong style="font-size:18px">${v}</strong> <span style="font-size:11px;color:var(--vf-text-m)">/ ${t} ${u}</span></div>${bar(v, t, c, od, true)}</div>`;
+              return `<div style="display:flex;flex-direction:column;gap:5px"><div class="between" style="font-size:12px"><strong>${l}</strong><span style="font-weight:600;color:${rem < 0 && od ? 'var(--vf-rose)' : 'var(--vf-emerald)'}">${rem < 0 ? `${Math.abs(rem)} ${od ? 'over' : 'extra'}` : `${rem} left`}</span></div><div><strong style="font-size:18px">${v}</strong> <span style="font-size:11px;color:var(--vf-text-m)">/ ${t} ${u}</span></div>${bar(v, t, c, od, true)}</div>`;
             }).join('')}
           </div>
           ${MEAL_TYPES.map((meal) => {
             const list = d.meals.filter((m) => m.meal === meal);
-            const sub = list.reduce((a, m) => ({ cal: a.cal + (+m.calories || 0), p: round1(a.p + (+m.protein || 0)), c: round1(a.c + (+m.carbs || 0)), f: round1(a.f + (+m.fat || 0)) }), { cal: 0, p: 0, c: 0, f: 0 });
+            const sub = list.reduce((a, m) => ({ cal: a.cal + (+m.calories || 0), p: round1(a.p + (+m.protein || 0)), c: round1(a.c + (+m.carbs || 0)), f: round1(a.f + (+m.fat || 0)), fib: round1(a.fib + (+m.fiber || 0)) }), { cal: 0, p: 0, c: 0, f: 0, fib: 0 });
             return `<div class="vf-card-flush">
               <div class="between" style="padding:12px 16px;background:var(--vf-canvas)">
-                <div><h2 class="h2">${meal}</h2><p class="sub tabular-nums"><strong>${Math.round(sub.cal)}</strong> kcal · P ${sub.p}g · C ${sub.c}g · F ${sub.f}g</p></div>
-                <button data-act="open-add-meal" data-meal="${meal}" class="vf-btn vf-btn-sm vf-btn-secondary">${ic('plus', 13)} Add</button>
+                <div><h2 class="h2">${meal}</h2><p class="sub tabular-nums"><strong>${Math.round(sub.cal)}</strong> kcal · P ${sub.p}g · C ${sub.c}g · F ${sub.f}g · <span style="color:var(--vf-teal-ink)">Fib ${sub.fib}g</span></p></div>
+                <div class="row" style="gap:6px">
+                  <button data-act="open-indian-db" data-meal="${meal}" class="vf-btn vf-btn-sm vf-btn-muted">${ic('search', 12)} DB</button>
+                  <button data-act="open-add-meal" data-meal="${meal}" class="vf-btn vf-btn-sm vf-btn-secondary">${ic('plus', 13)} Add</button>
+                </div>
               </div>
               ${list.length ? list.map((it) => `<div class="list-row">
                 <div><div class="row"><strong>${esc(it.name)}</strong><span class="vf-pill">${esc(it.serving)}</span></div>${it.notes ? `<div class="sub">${esc(it.notes)}</div>` : ''}</div>
-                <div class="row tabular-nums" style="font-size:12px"><strong>${it.calories} kcal</strong><span style="color:var(--vf-indigo)">P ${it.protein}g</span><span style="color:var(--vf-amber-ink)">C ${it.carbs}g</span><span style="color:var(--vf-emerald-ink)">F ${it.fat}g</span><button data-act="edit-meal" data-id="${it.id}" class="icon-btn">${ic('edit', 14)}</button><button data-act="del-meal" data-id="${it.id}" class="icon-btn" style="color:var(--vf-rose)">${ic('trash', 14)}</button></div>
-              </div>`).join('') : `<div style="padding:18px;text-align:center;font-size:12px;color:var(--vf-text-m);border-top:1px solid var(--vf-border)">No items logged for ${meal.toLowerCase()}.</div>`}
+                <div class="row tabular-nums" style="font-size:12px"><strong>${it.calories} kcal</strong><span style="color:var(--vf-indigo)">P ${it.protein}g</span><span style="color:var(--vf-amber-ink)">C ${it.carbs}g</span><span style="color:var(--vf-emerald-ink)">F ${it.fat}g</span><span style="color:var(--vf-teal-ink)">Fib ${round1(it.fiber || 0)}g</span><button data-act="edit-meal" data-id="${it.id}" class="icon-btn">${ic('edit', 14)}</button><button data-act="del-meal" data-id="${it.id}" class="icon-btn" style="color:var(--vf-rose)">${ic('trash', 14)}</button></div>
+              </div>`).join('') : `<div style="padding:18px;text-align:center;font-size:12px;color:var(--vf-text-m);border-top:1px solid var(--vf-border)">No items logged for ${meal.toLowerCase()}. Tap <strong>DB</strong> for quick North Indian macros.</div>`}
             </div>`;
           }).join('')}
         </div>`;
@@ -1206,11 +1329,11 @@
             <div style="padding:12px 16px"><h2 class="h2">Recent Daily Logs (${keys.length})</h2></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Date</th><th>Weight</th><th>Calories</th><th>Protein</th><th>Water</th></tr></thead>
+                <thead><tr><th>Date</th><th>Weight</th><th>Calories</th><th>Protein</th><th>Fiber</th><th>Water</th></tr></thead>
                 <tbody class="tabular-nums">
-                  ${keys.length === 0 ? '<tr><td colspan="5" style="text-align:center;color:var(--vf-text-m);padding:20px">No daily logs yet. Start logging on Home or load sample data in Profile.</td></tr>' : keys.slice().reverse().slice(0, 14).map((k) => {
+                  ${keys.length === 0 ? '<tr><td colspan="6" style="text-align:center;color:var(--vf-text-m);padding:20px">No daily logs yet. Start logging on Home or load sample data in Profile.</td></tr>' : keys.slice().reverse().slice(0, 14).map((k) => {
                     const d = state.dailyLogs[k], s = sumDay(d);
-                    return `<tr><td><strong>${k}</strong></td><td>${d.weightKg !== null ? d.weightKg + ' kg' : '—'}</td><td>${s.calories}</td><td>${s.protein}g</td><td>${(d.waterMl / 1000).toFixed(2)}L</td></tr>`;
+                    return `<tr><td><strong>${k}</strong></td><td>${d.weightKg !== null ? d.weightKg + ' kg' : '—'}</td><td>${s.calories}</td><td>${s.protein}g</td><td style="color:var(--vf-teal-ink)">${s.fiber}g</td><td>${(d.waterMl / 1000).toFixed(2)}L</td></tr>`;
                   }).join('')}
                 </tbody>
               </table>
@@ -1325,12 +1448,12 @@
               <div class="vf-card" style="padding:12px;background:var(--vf-canvas)"><div class="sub">BMI</div><div class="med-num">${m.bmi}</div><div style="font-size:11px;color:var(--vf-indigo)">${m.cat}</div></div>
               <div class="vf-card" style="padding:12px;background:var(--vf-canvas)"><div class="sub">BMR</div><div class="med-num">${m.bmr}</div><div class="sub">kcal rest</div></div>
               <div class="vf-card" style="padding:12px;background:var(--vf-canvas)"><div class="sub">TDEE</div><div class="med-num">${m.tdee}</div><div class="sub">maintenance</div></div>
-              <div class="vf-card" style="padding:12px;background:var(--vf-emerald-soft);border-color:rgba(16,185,129,.3)"><div style="font-size:11px;color:var(--vf-emerald-ink)">${p.goalType} Target</div><div class="med-num" style="color:var(--vf-emerald-ink)">${m.cal}</div><div style="font-size:11px;color:var(--vf-emerald-ink)">P ${m.pro} · C ${m.carb} · F ${m.fat}</div></div>
+              <div class="vf-card" style="padding:12px;background:var(--vf-emerald-soft);border-color:rgba(16,185,129,.3)"><div style="font-size:11px;color:var(--vf-emerald-ink)">${p.goalType} Target</div><div class="med-num" style="color:var(--vf-emerald-ink)">${m.cal}</div><div style="font-size:11px;color:var(--vf-emerald-ink)">P ${m.pro} · C ${m.carb} · F ${m.fat} · Fib ${m.fiber}</div></div>
             </div>
           </div>
           <div class="vf-card stack-sm">
             <h2 class="h2">Daily Targets</h2>
-            <div class="grid-4">${[['calories', 'Calories'], ['protein', 'Protein (g)'], ['carbs', 'Carbs (g)'], ['fat', 'Fat (g)'], ['waterMl', 'Water (ml)']].map(([k, l]) => `<label class="field">${l}<input data-tgt="${k}" inputmode="decimal" value="${p.targets[k]}" class="vf-input tabular-nums" /></label>`).join('')}</div>
+            <div class="grid-4">${[['calories', 'Calories'], ['protein', 'Protein (g)'], ['carbs', 'Carbs (g)'], ['fat', 'Fat (g)'], ['fiber', 'Fiber (g)'], ['waterMl', 'Water (ml)']].map(([k, l]) => `<label class="field">${l}<input data-tgt="${k}" inputmode="decimal" value="${p.targets[k]}" class="vf-input tabular-nums" /></label>`).join('')}</div>
           </div>
           <div class="vf-card stack-sm">
             <h2 class="h2">Theme &amp; Privacy</h2>
@@ -1362,10 +1485,40 @@
 
       function renderSavedListHtml() {
         const filt = state.savedFoods.filter((f) => f.name.toLowerCase().includes(savedSearch.trim().toLowerCase()));
-        if (!filt.length) return `<div class="vf-card" style="text-align:center;border-style:dashed;color:var(--vf-text-m);font-size:12px">No saved foods found. Zero built-in food presets.</div>`;
+        if (!filt.length) return `<div class="vf-card" style="text-align:center;border-style:dashed;color:var(--vf-text-m);font-size:12px">No saved foods yet. Add your favorites or save items from the Indian Food DB.</div>`;
         return filt.map((f) => `<div class="vf-card stack-sm" style="background:var(--vf-canvas);padding:12px">
-          <div class="between-top"><div><strong>${esc(f.name)}</strong><div class="sub tabular-nums">${esc(f.serving)} · ${f.calories} kcal · P ${f.protein} · C ${f.carbs} · F ${f.fat}</div></div><span class="row" style="gap:2px"><button data-act="edit-saved" data-id="${f.id}" class="icon-btn" style="width:30px;height:30px">${ic('edit', 13)}</button><button data-act="del-saved" data-id="${f.id}" class="icon-btn" style="width:30px;height:30px;color:var(--vf-rose)">${ic('trash', 13)}</button></span></div>
+          <div class="between-top"><div><strong>${esc(f.name)}</strong><div class="sub tabular-nums">${esc(f.serving)} · ${f.calories} kcal · P ${f.protein} · C ${f.carbs} · F ${f.fat} · <span style="color:var(--vf-teal-ink)">Fib ${round1(f.fiber || 0)}</span></div></div><span class="row" style="gap:2px"><button data-act="edit-saved" data-id="${f.id}" class="icon-btn" style="width:30px;height:30px">${ic('edit', 13)}</button><button data-act="del-saved" data-id="${f.id}" class="icon-btn" style="width:30px;height:30px;color:var(--vf-rose)">${ic('trash', 13)}</button></span></div>
           <div class="row"><button data-act="log-saved" data-id="${f.id}" class="vf-btn vf-btn-sm vf-btn-primary">1-Tap → ${savedMeal}</button><button data-act="scale-saved-open" data-id="${f.id}" class="vf-btn vf-btn-sm vf-btn-muted">Scale Qty</button></div>
+        </div>`).join('');
+      }
+
+      function renderIndianListHtml() {
+        const q = indianSearch.trim().toLowerCase();
+        const filt = INDIAN_FOOD_DB.filter((f) => {
+          if (indianCat !== 'All' && f.cat !== indianCat) return false;
+          if (indianDietType !== 'all' && f.type !== indianDietType) return false;
+          if (!q) return true;
+          return f.name.toLowerCase().includes(q) || f.cat.toLowerCase().includes(q) || f.serving.toLowerCase().includes(q);
+        });
+        if (!filt.length) return `<div class="vf-card" style="text-align:center;border-style:dashed;color:var(--vf-text-m);font-size:12px">No matching foods for "${esc(indianSearch)}". Try another keyword or switch category to All.</div>`;
+        return filt.map((f) => `<div class="vf-card stack-sm" style="background:var(--vf-canvas);padding:11px 12px">
+          <div class="between-top">
+            <div style="min-width:0">
+              <div class="row" style="gap:6px;flex-wrap:nowrap"><span class="diet-dot ${f.type}" title="${f.type}"></span><strong style="font-size:13px">${esc(f.name)}</strong></div>
+              <div class="sub tabular-nums" style="margin-top:3px">${esc(f.serving)} · <strong>${f.calories} kcal</strong></div>
+              <div class="row tabular-nums" style="gap:8px;font-size:11px;margin-top:4px">
+                <span style="color:var(--vf-indigo);font-weight:600">P ${f.protein}g</span>
+                <span style="color:var(--vf-amber-ink);font-weight:600">C ${f.carbs}g</span>
+                <span style="color:var(--vf-emerald-ink);font-weight:600">F ${f.fat}g</span>
+                <span style="color:var(--vf-teal-ink);font-weight:600">Fib ${f.fiber}g</span>
+              </div>
+            </div>
+            <span class="vf-pill" style="font-size:10px">${esc(f.cat)}</span>
+          </div>
+          <div class="row" style="gap:6px">
+            <button data-act="log-indian" data-id="${f.id}" class="vf-btn vf-btn-sm vf-btn-primary">1-Tap → ${indianMeal}</button>
+            <button data-act="scale-indian-open" data-id="${f.id}" class="vf-btn vf-btn-sm vf-btn-muted">Scale Qty</button>
+          </div>
         </div>`).join('');
       }
 
@@ -1399,11 +1552,11 @@
         if (mealModal) {
           const e = mealModal.entry || {};
           out += `<div class="vf-overlay" data-overlay="meal"><div class="vf-modal stack-sm">
-            <div class="between"><h3 class="h2">${mealModal.mode === 'edit' ? 'Edit Food' : 'Add Food Entry'}</h3><button data-act="close-modals" class="icon-btn">${ic('x')}</button></div>
+            <div class="between"><h3 class="h2">${mealModal.mode === 'edit' ? 'Edit Food' : 'Add Food Entry'}</h3><div class="row" style="gap:6px">${mealModal.mode === 'add' ? `<button type="button" data-act="open-indian-db" data-meal="${mealModal.meal}" class="vf-btn vf-btn-sm vf-btn-muted">${ic('search', 12)} Indian DB</button>` : ''}<button data-act="close-modals" class="icon-btn">${ic('x')}</button></div></div>
             <form data-form="meal-modal" class="stack-sm">
               <div class="grid-2"><label class="field">Date<input name="date" type="date" value="${esc(mealModal.date)}" ${mealModal.mode === 'edit' ? 'disabled' : ''} class="vf-input" required /></label><label class="field">Meal<select name="meal" class="vf-input">${MEAL_TYPES.map((m) => `<option ${m === mealModal.meal ? 'selected' : ''}>${m}</option>`).join('')}</select></label></div>
-              <div class="grid-2"><label class="field">Food Name<input name="name" value="${esc(e.name || '')}" placeholder="e.g. Dal Rice" class="vf-input" required /></label><label class="field">Serving<input name="serving" value="${esc(e.serving || '')}" placeholder="250g" class="vf-input" /></label></div>
-              <div class="grid-4"><label class="field">Kcal<input name="calories" inputmode="numeric" value="${e.calories ?? ''}" class="vf-input tabular-nums" required /></label><label class="field">P (g)<input name="protein" inputmode="decimal" value="${e.protein ?? ''}" class="vf-input tabular-nums" required /></label><label class="field">C (g)<input name="carbs" inputmode="decimal" value="${e.carbs ?? ''}" class="vf-input tabular-nums" /></label><label class="field">F (g)<input name="fat" inputmode="decimal" value="${e.fat ?? ''}" class="vf-input tabular-nums" /></label></div>
+              <div class="grid-2"><label class="field">Food Name<input name="name" value="${esc(e.name || '')}" placeholder="e.g. Dal Rice" class="vf-input" required /></label><label class="field">Serving<input name="serving" value="${esc(e.serving || '')}" placeholder="1 katori / 250g" class="vf-input" /></label></div>
+              <div class="grid-5"><label class="field">Kcal<input name="calories" inputmode="numeric" value="${e.calories ?? ''}" class="vf-input tabular-nums" required /></label><label class="field">P (g)<input name="protein" inputmode="decimal" value="${e.protein ?? ''}" class="vf-input tabular-nums" required /></label><label class="field">C (g)<input name="carbs" inputmode="decimal" value="${e.carbs ?? ''}" class="vf-input tabular-nums" /></label><label class="field">F (g)<input name="fat" inputmode="decimal" value="${e.fat ?? ''}" class="vf-input tabular-nums" /></label><label class="field" style="color:var(--vf-teal-ink)">Fib (g)<input name="fiber" inputmode="decimal" value="${e.fiber ?? ''}" class="vf-input tabular-nums" placeholder="0" /></label></div>
               <label class="field">Notes (optional)<input name="notes" value="${esc(e.notes || '')}" class="vf-input" /></label>
               ${mealModal.mode === 'add' ? `<label class="row" style="font-size:12px;cursor:pointer"><input type="checkbox" name="saveLib" /> Save to Saved Foods Library</label>` : ''}
               <div class="row" style="justify-content:flex-end"><button type="button" data-act="close-modals" class="vf-btn vf-btn-muted">Cancel</button><button type="submit" class="vf-btn vf-btn-primary">Save</button></div>
@@ -1483,21 +1636,53 @@
             ${editSavedItem ? `<form data-form="save-lib-item" class="vf-card stack-sm" style="background:var(--vf-canvas);border-color:var(--vf-emerald)">
               <strong style="font-size:12px">${editSavedItem === 'new' ? 'Create Saved Food' : 'Edit Saved Food'}</strong>
               <div class="grid-2"><input name="name" value="${esc(editSavedItem.name || '')}" placeholder="Name" class="vf-input" required /><input name="serving" value="${esc(editSavedItem.serving || '')}" placeholder="Serving" class="vf-input" /></div>
-              <div class="grid-4"><input name="calories" inputmode="numeric" value="${editSavedItem.calories ?? ''}" placeholder="Kcal" class="vf-input tabular-nums" required /><input name="protein" inputmode="decimal" value="${editSavedItem.protein ?? ''}" placeholder="P" class="vf-input tabular-nums" required /><input name="carbs" inputmode="decimal" value="${editSavedItem.carbs ?? ''}" placeholder="C" class="vf-input tabular-nums" /><input name="fat" inputmode="decimal" value="${editSavedItem.fat ?? ''}" placeholder="F" class="vf-input tabular-nums" /></div>
+              <div class="grid-5"><input name="calories" inputmode="numeric" value="${editSavedItem.calories ?? ''}" placeholder="Kcal" class="vf-input tabular-nums" required /><input name="protein" inputmode="decimal" value="${editSavedItem.protein ?? ''}" placeholder="P" class="vf-input tabular-nums" required /><input name="carbs" inputmode="decimal" value="${editSavedItem.carbs ?? ''}" placeholder="C" class="vf-input tabular-nums" /><input name="fat" inputmode="decimal" value="${editSavedItem.fat ?? ''}" placeholder="F" class="vf-input tabular-nums" /><input name="fiber" inputmode="decimal" value="${editSavedItem.fiber ?? ''}" placeholder="Fib" class="vf-input tabular-nums" /></div>
               <div class="row" style="justify-content:flex-end"><button type="button" data-act="cancel-saved-edit" class="vf-btn vf-btn-sm vf-btn-muted">Cancel</button><button type="submit" class="vf-btn vf-btn-sm vf-btn-primary">Save</button></div>
             </form>` : ''}
             ${scalingItem ? `<form data-form="scale-saved" class="vf-card stack-sm" style="background:var(--vf-indigo-soft)">
               <strong style="font-size:12px">Scale "${esc(scalingItem.name)}" → ${savedMeal}</strong>
               <label class="field">Quantity multiplier<input name="qty" data-inp="scale-qty" inputmode="decimal" value="1" class="vf-input tabular-nums" /></label>
-              <div class="grid-4">
+              <div class="grid-5">
                 <label class="field">Kcal<input name="calories" data-scale-field="calories" inputmode="numeric" value="${scalingItem.calories}" class="vf-input tabular-nums" /></label>
                 <label class="field">P<input name="protein" data-scale-field="protein" inputmode="decimal" value="${scalingItem.protein}" class="vf-input tabular-nums" /></label>
                 <label class="field">C<input name="carbs" data-scale-field="carbs" inputmode="decimal" value="${scalingItem.carbs}" class="vf-input tabular-nums" /></label>
                 <label class="field">F<input name="fat" data-scale-field="fat" inputmode="decimal" value="${scalingItem.fat}" class="vf-input tabular-nums" /></label>
+                <label class="field" style="color:var(--vf-teal-ink)">Fib<input name="fiber" data-scale-field="fiber" inputmode="decimal" value="${round1(scalingItem.fiber || 0)}" class="vf-input tabular-nums" /></label>
               </div>
               <div class="row" style="justify-content:flex-end"><button type="button" data-act="cancel-scale" class="vf-btn vf-btn-sm vf-btn-muted">Cancel</button><button type="submit" class="vf-btn vf-btn-sm vf-btn-primary">Log to ${savedMeal}</button></div>
             </form>` : ''}
             <div id="saved-list" class="stack-sm">${renderSavedListHtml()}</div>
+          </div></div>`;
+        }
+        if (indianDrawerOpen) {
+          out += `<div class="vf-drawer-wrap" data-overlay="indian"><div class="vf-drawer-right stack-sm">
+            <div class="between-top">
+              <div><h3 class="h2">North Indian Food DB</h3><p class="sub">${INDIAN_FOOD_DB.length} everyday foods · home-cooked estimates (with Fiber)</p></div>
+              <button data-act="close-indian" class="icon-btn">${ic('x')}</button>
+            </div>
+            <input data-inp="indian-search" value="${esc(indianSearch)}" placeholder="Search roti, dal, paneer, paratha, egg, sattu..." class="vf-input" />
+            <div class="stack-sm" style="gap:6px">
+              <div class="between" style="font-size:11px;color:var(--vf-text-m)"><strong style="text-transform:uppercase;letter-spacing:.03em">Log to Meal</strong></div>
+              <div class="row" style="gap:6px">${MEAL_TYPES.map((m) => `<button data-act="indian-meal" data-val="${m}" class="chip ${indianMeal === m ? 'on' : ''}">${m}</button>`).join('')}</div>
+              <div class="row" style="gap:6px">${[['all', 'All'], ['veg', 'Veg'], ['egg', 'Egg'], ['nonveg', 'Non-Veg']].map(([v, l]) => `<button data-act="indian-type" data-val="${v}" class="chip-sm" style="${indianDietType === v ? 'background:var(--vf-indigo-soft);color:var(--vf-indigo-ink);border-color:rgba(99,102,241,0.35);font-weight:600' : ''}">${l}</button>`).join('')}</div>
+              <div class="cat-scroll">${INDIAN_FOOD_CATS.map((c) => `<button data-act="indian-cat" data-val="${esc(c)}" class="chip ${indianCat === c ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>
+            </div>
+            ${indianScaleItem ? `<form data-form="scale-indian" class="vf-card stack-sm" style="background:var(--vf-teal-soft);border-color:rgba(20,184,166,0.38)">
+              <div class="between"><strong style="font-size:12px">Scale "${esc(indianScaleItem.name)}" → ${indianMeal}</strong><button type="button" data-act="cancel-indian-scale" class="icon-btn" style="width:28px;height:28px">${ic('x', 13)}</button></div>
+              <div class="sub">${esc(indianScaleItem.serving)} (1×)</div>
+              <div class="row" style="gap:6px">${[0.5, 1, 1.5, 2, 3].map((q) => `<button type="button" data-act="indian-qty-chip" data-val="${q}" class="chip-sm">${q}×</button>`).join('')}</div>
+              <label class="field">Quantity multiplier<input name="qty" data-inp="indian-scale-qty" inputmode="decimal" value="1" class="vf-input tabular-nums" /></label>
+              <div class="grid-5">
+                <label class="field">Kcal<input name="calories" data-indian-scale-field="calories" inputmode="numeric" value="${indianScaleItem.calories}" class="vf-input tabular-nums" /></label>
+                <label class="field">P<input name="protein" data-indian-scale-field="protein" inputmode="decimal" value="${indianScaleItem.protein}" class="vf-input tabular-nums" /></label>
+                <label class="field">C<input name="carbs" data-indian-scale-field="carbs" inputmode="decimal" value="${indianScaleItem.carbs}" class="vf-input tabular-nums" /></label>
+                <label class="field">F<input name="fat" data-indian-scale-field="fat" inputmode="decimal" value="${indianScaleItem.fat}" class="vf-input tabular-nums" /></label>
+                <label class="field" style="color:var(--vf-teal-ink)">Fib<input name="fiber" data-indian-scale-field="fiber" inputmode="decimal" value="${indianScaleItem.fiber}" class="vf-input tabular-nums" /></label>
+              </div>
+              <label class="row" style="font-size:12px;cursor:pointer"><input type="checkbox" name="saveLib" /> Also save to my Saved Foods</label>
+              <div class="row" style="justify-content:flex-end"><button type="button" data-act="cancel-indian-scale" class="vf-btn vf-btn-sm vf-btn-muted">Cancel</button><button type="submit" class="vf-btn vf-btn-sm vf-btn-primary">Log to ${indianMeal}</button></div>
+            </form>` : ''}
+            <div id="indian-list" class="stack-sm">${renderIndianListHtml()}</div>
           </div></div>`;
         }
         if (pinModalOpen) {
@@ -1545,7 +1730,7 @@
           <div style="width:34px;height:34px;border-radius:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald);display:flex;align-items:center;justify-content:center">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M4.5 6.5L10.5 18.5L19.5 6.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="17.5" r="2.2" fill="#6366F1"/></svg>
           </div>
-          <div><div style="font-weight:700;font-size:15px">Vfit2027</div><div style="font-size:11px;color:var(--vf-text-m)">v6 · Personal Edition</div></div>
+          <div><div style="font-weight:700;font-size:15px">Vfit2027</div><div style="font-size:11px;color:var(--vf-text-m)">v7 · Indian Diet &amp; Fiber</div></div>
         </div>`;
         const footer = `<div class="stack-sm" style="padding:12px;border-top:1px solid var(--vf-border)">
           <button data-act="toggle-blur" class="vf-btn vf-btn-sm ${state.settings.privacyBlurActive ? 'vf-btn-amber' : 'vf-btn-secondary'}" style="width:100%;justify-content:space-between"><span class="row" style="gap:6px">${ic(state.settings.privacyBlurActive ? 'eyeOff' : 'eye', 14)} Privacy Blur</span><span>${state.settings.privacyBlurActive ? 'ON' : 'OFF'}</span></button>
@@ -1555,10 +1740,10 @@
 
         root.innerHTML = `
           <aside class="vf-sidebar">${brand}<nav style="flex:1;padding:10px;overflow-y:auto" class="stack-sm">${navHtml}</nav>${footer}</aside>
-          ${drawerOpen ? `<div class="vf-drawer-wrap" data-overlay="drawer"><div class="vf-drawer-left"><div class="between" style="padding:12px 14px;border-bottom:1px solid var(--vf-border)"><strong>Vfit2027 v6</strong><button data-act="close-drawer" class="icon-btn">${ic('x')}</button></div><nav style="flex:1;padding:10px;overflow-y:auto">${navHtml}</nav>${footer}</div><div style="flex:1" data-act="close-drawer"></div></div>` : ''}
+          ${drawerOpen ? `<div class="vf-drawer-wrap" data-overlay="drawer"><div class="vf-drawer-left"><div class="between" style="padding:12px 14px;border-bottom:1px solid var(--vf-border)"><strong>Vfit2027 v7</strong><button data-act="close-drawer" class="icon-btn">${ic('x')}</button></div><nav style="flex:1;padding:10px;overflow-y:auto">${navHtml}</nav>${footer}</div><div style="flex:1" data-act="close-drawer"></div></div>` : ''}
           <div class="vf-main-col">
             <header class="vf-topbar">
-              <div class="row"><button data-act="open-drawer" class="icon-btn">${ic('menu', 20)}</button><strong>Vfit2027</strong><span class="vf-pill" style="font-size:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald-ink)">v6</span></div>
+              <div class="row"><button data-act="open-drawer" class="icon-btn">${ic('menu', 20)}</button><strong>Vfit2027</strong><span class="vf-pill" style="font-size:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald-ink)">v7</span></div>
               <button data-act="toggle-blur" class="vf-btn vf-btn-sm ${state.settings.privacyBlurActive ? 'vf-btn-amber' : 'vf-btn-secondary'}">${ic(state.settings.privacyBlurActive ? 'eyeOff' : 'eye', 14)} ${state.settings.privacyBlurActive ? 'Blurred' : 'Blur'}</button>
             </header>
             <main class="vf-main">${main}</main>
@@ -1594,6 +1779,7 @@
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           if (mealModal || weightModal || habitModal || urgeModal || expenseModal || measModal || routineModal || confirmModal || pinModalOpen) { closeAllModals(); render(); }
+          else if (indianDrawerOpen) { indianDrawerOpen = false; indianScaleItem = null; render(); }
           else if (savedDrawerOpen) { savedDrawerOpen = false; scalingItem = null; editSavedItem = null; render(); }
           else if (drawerOpen) { drawerOpen = false; render(); }
         }
@@ -1602,6 +1788,7 @@
       document.addEventListener('click', (e) => {
         if (e.target.dataset && e.target.dataset.overlay) {
           if (e.target.dataset.overlay === 'saved') { savedDrawerOpen = false; scalingItem = null; editSavedItem = null; }
+          else if (e.target.dataset.overlay === 'indian') { indianDrawerOpen = false; indianScaleItem = null; }
           else if (e.target.dataset.overlay === 'drawer') { drawerOpen = false; }
           else { closeAllModals(); }
           render(); return;
@@ -1644,9 +1831,35 @@
         else if (act === 'edit-saved') { editSavedItem = state.savedFoods.find((f) => f.id === el.dataset.id); render(); }
         else if (act === 'cancel-saved-edit') { editSavedItem = null; render(); }
         else if (act === 'del-saved') { const f = state.savedFoods.find((x) => x.id === el.dataset.id); if (!f) return; state.savedFoods = state.savedFoods.filter((x) => x.id !== f.id); persist(); render(); toast(`Deleted "${f.name}"`, 'danger', () => { state.savedFoods.unshift(f); persist(); }); }
-        else if (act === 'log-saved') { const f = state.savedFoods.find((x) => x.id === el.dataset.id); if (!f) return; const d = ensureDay(), en = { id: uid('m'), meal: savedMeal, name: f.name, serving: f.serving, calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat, sourceSavedFoodId: f.id, createdAt: new Date().toISOString() }; d.meals.push(en); persist(); render(); toast(`Logged "${f.name}" to ${savedMeal}`, 'success', () => { d.meals = d.meals.filter((m) => m.id !== en.id); persist(); }); }
+        else if (act === 'log-saved') { const f = state.savedFoods.find((x) => x.id === el.dataset.id); if (!f) return; const d = ensureDay(), en = { id: uid('m'), meal: savedMeal, name: f.name, serving: f.serving, calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat, fiber: round1(f.fiber || 0), sourceSavedFoodId: f.id, createdAt: new Date().toISOString() }; d.meals.push(en); persist(); render(); toast(`Logged "${f.name}" to ${savedMeal}`, 'success', () => { d.meals = d.meals.filter((m) => m.id !== en.id); persist(); }); }
         else if (act === 'scale-saved-open') { scalingItem = state.savedFoods.find((x) => x.id === el.dataset.id); render(); }
         else if (act === 'cancel-scale') { scalingItem = null; render(); }
+        else if (act === 'open-indian-db') { if (el.dataset.meal) indianMeal = el.dataset.meal; mealModal = null; indianDrawerOpen = true; indianScaleItem = null; render(); }
+        else if (act === 'close-indian') { indianDrawerOpen = false; indianScaleItem = null; render(); }
+        else if (act === 'indian-meal') { indianMeal = el.dataset.val; render(); }
+        else if (act === 'indian-cat') { indianCat = el.dataset.val; render(); }
+        else if (act === 'indian-type') { indianDietType = el.dataset.val; render(); }
+        else if (act === 'log-indian') {
+          const f = INDIAN_FOOD_DB.find((x) => x.id === el.dataset.id); if (!f) return;
+          const d = ensureDay();
+          const en = { id: uid('m'), meal: indianMeal, name: f.name, serving: f.serving, calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat, fiber: f.fiber, sourceIndianFoodId: f.id, createdAt: new Date().toISOString() };
+          d.meals.push(en); persist(); render();
+          toast(`Added "${f.name}" to ${indianMeal}`, 'success', () => { d.meals = d.meals.filter((m) => m.id !== en.id); persist(); });
+        }
+        else if (act === 'scale-indian-open') { indianScaleItem = INDIAN_FOOD_DB.find((x) => x.id === el.dataset.id) || null; render(); }
+        else if (act === 'cancel-indian-scale') { indianScaleItem = null; render(); }
+        else if (act === 'indian-qty-chip' && indianScaleItem) {
+          const q = Number(el.dataset.val) || 1;
+          const f = el.closest('form');
+          if (f) {
+            const qi = f.querySelector('[data-inp="indian-scale-qty"]'); if (qi) qi.value = q;
+            f.querySelector('[data-indian-scale-field="calories"]').value = Math.round(indianScaleItem.calories * q);
+            f.querySelector('[data-indian-scale-field="protein"]').value = round1(indianScaleItem.protein * q);
+            f.querySelector('[data-indian-scale-field="carbs"]').value = round1(indianScaleItem.carbs * q);
+            f.querySelector('[data-indian-scale-field="fat"]').value = round1(indianScaleItem.fat * q);
+            f.querySelector('[data-indian-scale-field="fiber"]').value = round1(indianScaleItem.fiber * q);
+          }
+        }
 
         // Body Measurements
         else if (act === 'open-meas') { measModal = { entry: null }; render(); }
@@ -1900,18 +2113,18 @@
 
         // Profile
         else if (act === 'set-goal') { state.profile.goalType = el.dataset.val; persist(); render(); toast(`Goal: ${el.dataset.val}`, 'info'); }
-        else if (act === 'apply-calc') { const m = calcMetrics(state.profile); Object.assign(state.profile.targets, { calories: m.cal, protein: m.pro, carbs: m.carb, fat: m.fat, waterMl: m.water }); persist(); render(); toast(`Applied ${m.cal} kcal targets`, 'success'); }
+        else if (act === 'apply-calc') { const m = calcMetrics(state.profile); Object.assign(state.profile.targets, { calories: m.cal, protein: m.pro, carbs: m.carb, fat: m.fat, fiber: m.fiber, waterMl: m.water }); persist(); render(); toast(`Applied ${m.cal} kcal · ${m.fiber}g fiber targets`, 'success'); }
         else if (act === 'open-pin-modal') { pinModalOpen = true; render(); }
         else if (act === 'disable-pin') { state.settings.pinEnabled = false; state.settings.pinHash = null; locked = false; persist(); render(); toast('PIN disabled', 'info'); }
         else if (act === 'lock-now') { if (state.settings.pinEnabled) { locked = true; pinBuffer = ''; render(); } }
         else if (act === 'pin-key') { const k = el.dataset.k; if (k === '⌫') pinBuffer = pinBuffer.slice(0, -1); else if (pinBuffer.length < 4) pinBuffer += k; pinErr = ''; if (pinBuffer.length === 4) { if (hashPin(pinBuffer) === state.settings.pinHash) { locked = false; pinBuffer = ''; } else { pinErr = 'Incorrect PIN'; pinBuffer = ''; } } render(); }
         else if (act === 'export-json') { state.settings.lastExportedAt = new Date().toISOString(); persist(); const fn = `Vfit2027_backup_${todayKey()}.json`; download(fn, JSON.stringify(state, null, 2), 'application/json'); render(); toast(`Exported ${fn}`, 'success'); }
-        else if (act === 'export-csv') { const rows = ['date,weight_kg,calories,protein_g,carbs_g,fat_g,water_ml']; Object.keys(state.dailyLogs).sort().forEach((dk) => { const d = state.dailyLogs[dk], s = sumDay(d); rows.push([dk, d.weightKg ?? '', s.calories, s.protein, s.carbs, s.fat, d.waterMl].join(',')); }); const fn = `Vfit2027_daily_logs_${todayKey()}.csv`; download(fn, rows.join('\n'), 'text/csv;charset=utf-8;'); toast(`Exported ${fn}`, 'success'); }
+        else if (act === 'export-csv') { const rows = ['date,weight_kg,calories,protein_g,carbs_g,fat_g,fiber_g,water_ml']; Object.keys(state.dailyLogs).sort().forEach((dk) => { const d = state.dailyLogs[dk], s = sumDay(d); rows.push([dk, d.weightKg ?? '', s.calories, s.protein, s.carbs, s.fat, s.fiber, d.waterMl].join(',')); }); const fn = `Vfit2027_daily_logs_${todayKey()}.csv`; download(fn, rows.join('\n'), 'text/csv;charset=utf-8;'); toast(`Exported ${fn}`, 'success'); }
         else if (act === 'restore-snap') { confirmModal = { title: 'Restore Last Snapshot?', desc: 'Reverts to the state captured right before your last Import, Reset, Sample Load, or Archive.', label: 'Restore', tone: 'amber', onConfirm: () => { const rp = loadRestore(); if (rp) { state = migrate(rp.state); persist(); toast('Snapshot restored', 'success'); } } }; render(); }
         else if (act === 'load-sample') {
           saveRestore('sample'); const t = todayKey(), y = shiftDate(t, -1), d2 = shiftDate(t, -2), d14 = shiftDate(t, -14), now = new Date().toISOString();
-          const oats = { id: uid('food'), name: 'Rolled Oats + Whey', serving: '80g + 1 scoop', calories: 430, protein: 34, carbs: 54, fat: 7 };
-          const bowl = { id: uid('food'), name: 'Paneer Dal Rice Bowl', serving: '380g bowl', calories: 640, protein: 38, carbs: 68, fat: 22 };
+          const oats = { id: uid('food'), name: 'Rolled Oats + Whey', serving: '80g + 1 scoop', calories: 430, protein: 34, carbs: 54, fat: 7, fiber: 8.5 };
+          const bowl = { id: uid('food'), name: 'Paneer Dal Rice Bowl', serving: '380g bowl', calories: 640, protein: 38, carbs: 68, fat: 22, fiber: 9.2 };
           state.savedFoods = [oats, bowl]; state.profile.startWeightKg = 82.0; state.profile.currentWeightKg = 80.8; state.profile.targetWeightKg = 74.0;
           state.dailyLogs[d2] = { ...emptyDay(d2), weightKg: 81.4, waterMl: 2750, meals: [{ id: uid('m'), meal: 'Breakfast', ...oats, createdAt: now }] };
           state.dailyLogs[y] = { ...emptyDay(y), weightKg: 81.1, waterMl: 3000, meals: [{ id: uid('m'), meal: 'Breakfast', ...oats, createdAt: now }, { id: uid('m'), meal: 'Lunch', ...bowl, createdAt: now }] };
@@ -1989,6 +2202,10 @@
           savedSearch = el.value;
           const listEl = document.getElementById('saved-list');
           if (listEl) listEl.innerHTML = renderSavedListHtml();
+        } else if (el.dataset.inp === 'indian-search') {
+          indianSearch = el.value;
+          const listEl = document.getElementById('indian-list');
+          if (listEl) listEl.innerHTML = renderIndianListHtml();
         } else if (el.dataset.inp === 'weight-val' && weightModal) {
           const ex = getDay(weightModal.date).weightKg;
           const hint = document.getElementById('weight-dup-hint');
@@ -2001,6 +2218,19 @@
             f.querySelector('[data-scale-field="protein"]').value = round1(scalingItem.protein * q);
             f.querySelector('[data-scale-field="carbs"]').value = round1(scalingItem.carbs * q);
             f.querySelector('[data-scale-field="fat"]').value = round1(scalingItem.fat * q);
+            const fib = f.querySelector('[data-scale-field="fiber"]');
+            if (fib) fib.value = round1((scalingItem.fiber || 0) * q);
+          }
+        } else if (el.dataset.inp === 'indian-scale-qty' && indianScaleItem) {
+          const q = Math.max(0.1, Number(el.value) || 1);
+          const f = el.closest('form');
+          if (f) {
+            f.querySelector('[data-indian-scale-field="calories"]').value = Math.round(indianScaleItem.calories * q);
+            f.querySelector('[data-indian-scale-field="protein"]').value = round1(indianScaleItem.protein * q);
+            f.querySelector('[data-indian-scale-field="carbs"]').value = round1(indianScaleItem.carbs * q);
+            f.querySelector('[data-indian-scale-field="fat"]').value = round1(indianScaleItem.fat * q);
+            const fib = f.querySelector('[data-indian-scale-field="fiber"]');
+            if (fib) fib.value = round1(indianScaleItem.fiber * q);
           }
         } else if (el.dataset.rtName !== undefined && routineModal) {
           routineModal.name = el.value;
@@ -2034,10 +2264,10 @@
         if (kind === 'weight-modal') { const dk = String(fd.get('date')), w = round1(fd.get('weight')); if (!Number.isFinite(w) || w < 20 || w > 350) { toast('Enter weight between 20–350 kg', 'warning'); return; } const d = ensureDay(dk), prev = d.weightKg; const dup = prev !== null && Math.abs(prev - w) < 0.01; d.weightKg = w; syncWeight(); weightModal = null; persist(); render(); toast(dup ? `Saved ${w} kg (same as previous)` : `Logged ${w} kg`, dup ? 'warning' : 'success', () => { d.weightKg = prev; syncWeight(); persist(); }); }
         else if (kind === 'meal-modal') {
           const dk = mealModal.mode === 'edit' ? mealModal.date : String(fd.get('date')), d = ensureDay(dk);
-          const payload = { meal: String(fd.get('meal')), name: String(fd.get('name')).trim(), serving: String(fd.get('serving')).trim() || '1 serving', calories: Math.round(Number(fd.get('calories')) || 0), protein: round1(fd.get('protein')), carbs: round1(fd.get('carbs')), fat: round1(fd.get('fat')), notes: String(fd.get('notes') || '').trim() };
+          const payload = { meal: String(fd.get('meal')), name: String(fd.get('name')).trim(), serving: String(fd.get('serving')).trim() || '1 serving', calories: Math.round(Number(fd.get('calories')) || 0), protein: round1(fd.get('protein')), carbs: round1(fd.get('carbs')), fat: round1(fd.get('fat')), fiber: round1(fd.get('fiber')), notes: String(fd.get('notes') || '').trim() };
           if (!payload.name) { toast('Food name required', 'warning'); return; }
           if (mealModal.mode === 'edit' && mealModal.entry) { Object.assign(mealModal.entry, payload); mealModal = null; persist(); render(); toast('Meal updated', 'success'); }
-          else { const en = { id: uid('m'), ...payload, createdAt: new Date().toISOString() }; d.meals.push(en); if (fd.get('saveLib')) state.savedFoods.unshift({ id: uid('food'), name: payload.name, serving: payload.serving, calories: payload.calories, protein: payload.protein, carbs: payload.carbs, fat: payload.fat }); mealModal = null; persist(); render(); toast(`Added "${payload.name}"`, 'success', () => { d.meals = d.meals.filter((m) => m.id !== en.id); persist(); }); }
+          else { const en = { id: uid('m'), ...payload, createdAt: new Date().toISOString() }; d.meals.push(en); if (fd.get('saveLib')) state.savedFoods.unshift({ id: uid('food'), name: payload.name, serving: payload.serving, calories: payload.calories, protein: payload.protein, carbs: payload.carbs, fat: payload.fat, fiber: payload.fiber }); mealModal = null; persist(); render(); toast(`Added "${payload.name}"`, 'success', () => { d.meals = d.meals.filter((m) => m.id !== en.id); persist(); }); }
         }
         else if (kind === 'meas-modal') {
           const date = String(fd.get('date') || selectedDate);
@@ -2064,14 +2294,25 @@
           routineModal.newExName = ''; render();
         }
         else if (kind === 'save-lib-item') {
-          const rec = { id: editSavedItem && editSavedItem !== 'new' ? editSavedItem.id : uid('food'), name: String(fd.get('name')).trim(), serving: String(fd.get('serving')).trim() || '1 serving', calories: Math.round(Number(fd.get('calories')) || 0), protein: round1(fd.get('protein')), carbs: round1(fd.get('carbs')), fat: round1(fd.get('fat')) };
+          const rec = { id: editSavedItem && editSavedItem !== 'new' ? editSavedItem.id : uid('food'), name: String(fd.get('name')).trim(), serving: String(fd.get('serving')).trim() || '1 serving', calories: Math.round(Number(fd.get('calories')) || 0), protein: round1(fd.get('protein')), carbs: round1(fd.get('carbs')), fat: round1(fd.get('fat')), fiber: round1(fd.get('fiber')) };
           if (editSavedItem && editSavedItem !== 'new') state.savedFoods = state.savedFoods.map((x) => x.id === rec.id ? rec : x); else state.savedFoods.unshift(rec);
           editSavedItem = null; persist(); render(); toast(`Saved "${rec.name}"`, 'success');
         }
         else if (kind === 'scale-saved' && scalingItem) {
           const q = Math.max(0.1, Number(fd.get('qty')) || 1), d = ensureDay();
-          const en = { id: uid('m'), meal: savedMeal, name: scalingItem.name, serving: `${q}× ${scalingItem.serving}`, calories: Math.round(Number(fd.get('calories')) || 0), protein: round1(fd.get('protein')), carbs: round1(fd.get('carbs')), fat: round1(fd.get('fat')), sourceSavedFoodId: scalingItem.id, createdAt: new Date().toISOString() };
+          const en = { id: uid('m'), meal: savedMeal, name: scalingItem.name, serving: `${q}× ${scalingItem.serving}`, calories: Math.round(Number(fd.get('calories')) || 0), protein: round1(fd.get('protein')), carbs: round1(fd.get('carbs')), fat: round1(fd.get('fat')), fiber: round1(fd.get('fiber')), sourceSavedFoodId: scalingItem.id, createdAt: new Date().toISOString() };
           d.meals.push(en); scalingItem = null; persist(); render(); toast(`Logged ${q}× "${en.name}" to ${savedMeal}`, 'success', () => { d.meals = d.meals.filter((m) => m.id !== en.id); persist(); });
+        }
+        else if (kind === 'scale-indian' && indianScaleItem) {
+          const q = Math.max(0.1, Number(fd.get('qty')) || 1), d = ensureDay();
+          const servingTxt = q === 1 ? indianScaleItem.serving : `${q}× ${indianScaleItem.serving}`;
+          const en = { id: uid('m'), meal: indianMeal, name: indianScaleItem.name, serving: servingTxt, calories: Math.round(Number(fd.get('calories')) || 0), protein: round1(fd.get('protein')), carbs: round1(fd.get('carbs')), fat: round1(fd.get('fat')), fiber: round1(fd.get('fiber')), sourceIndianFoodId: indianScaleItem.id, createdAt: new Date().toISOString() };
+          d.meals.push(en);
+          if (fd.get('saveLib')) {
+            state.savedFoods.unshift({ id: uid('food'), name: en.name, serving: en.serving, calories: en.calories, protein: en.protein, carbs: en.carbs, fat: en.fat, fiber: en.fiber });
+          }
+          indianScaleItem = null; persist(); render();
+          toast(`Added ${q}× "${en.name}" to ${indianMeal}`, 'success', () => { d.meals = d.meals.filter((m) => m.id !== en.id); persist(); });
         }
         else if (kind === 'habit-modal') {
           const name = String(fd.get('name') || '').trim(), startRaw = String(fd.get('startAt') || ''), dailyCost = Math.max(0, Number(fd.get('dailyCost')) || 0);
