@@ -225,7 +225,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=13', { updateViaCache: 'none' }).then((reg) => {
+        navigator.serviceWorker.register('./sw.js?v=14', { updateViaCache: 'none' }).then((reg) => {
           reg.update().catch(() => {});
         }).catch(() => {});
       });
@@ -235,7 +235,8 @@
       const STORAGE_KEY = 'vfit2027_state_v1';
       const RESTORE_KEY = 'vfit2027_restore_point';
       const SCHEMA_VERSION = 1;
-      const EXPENSE_CATS = ['Food & Protein', 'Supplements', 'Gym & Gear', 'Medical', 'Travel', 'Personal', 'Other'];
+      const EXPENSE_CATS = ['Metro card recharge', 'Junk food', 'Cng', 'Petrol', 'Electricity bill', 'Car insurance', 'Bike insurance', 'Car pollution', 'Bike pollution', 'Gas cylinder', 'Cloths', 'Shoes', 'Food', 'Groceries', 'Travel', 'Eggs', 'Chicken', 'Supplement', 'Gym', 'Others'];
+      const LEGACY_CAT_MAP = { 'Food & Protein': 'Food', 'Supplements': 'Supplement', 'Gym & Gear': 'Gym', 'Medical': 'Others', 'Personal': 'Others', 'Other': 'Others' };
       const MILESTONES = [1, 3, 7, 14, 30, 60, 90, 180, 365];
       const DAILY_QUOTES = [
         'Small daily discipline beats occasional bursts of motivation.',
@@ -279,18 +280,18 @@
       ];
       const WORKOUT_SPLIT_CHIPS = ['Push Day', 'Pull Day', 'Legs Day', 'Upper Body', 'Core & Holds', 'Full Body'];
       const MEAS_FIELDS = [
-        { key: 'waist', label: 'Waist', unit: 'cm', lowerBetter: true },
-        { key: 'chest', label: 'Chest', unit: 'cm', lowerBetter: false },
-        { key: 'shoulders', label: 'Shoulders', unit: 'cm', lowerBetter: false },
-        { key: 'hips', label: 'Hips', unit: 'cm', lowerBetter: true },
-        { key: 'neck', label: 'Neck', unit: 'cm', lowerBetter: false },
-        { key: 'leftArm', label: 'Left Arm', unit: 'cm', lowerBetter: false },
-        { key: 'rightArm', label: 'Right Arm', unit: 'cm', lowerBetter: false },
-        { key: 'leftArmFlex', label: 'Left Arm (Flex)', unit: 'cm', lowerBetter: false },
-        { key: 'rightArmFlex', label: 'Right Arm (Flex)', unit: 'cm', lowerBetter: false },
-        { key: 'leftThigh', label: 'Left Thigh', unit: 'cm', lowerBetter: false },
-        { key: 'rightThigh', label: 'Right Thigh', unit: 'cm', lowerBetter: false },
-        { key: 'calves', label: 'Calves', unit: 'cm', lowerBetter: false },
+        { key: 'waist', label: 'Waist', unit: 'in', lowerBetter: true },
+        { key: 'chest', label: 'Chest', unit: 'in', lowerBetter: false },
+        { key: 'shoulders', label: 'Shoulders', unit: 'in', lowerBetter: false },
+        { key: 'hips', label: 'Hips', unit: 'in', lowerBetter: true },
+        { key: 'neck', label: 'Neck', unit: 'in', lowerBetter: false },
+        { key: 'leftArm', label: 'Left Arm', unit: 'in', lowerBetter: false },
+        { key: 'rightArm', label: 'Right Arm', unit: 'in', lowerBetter: false },
+        { key: 'leftArmFlex', label: 'Left Arm (Flex)', unit: 'in', lowerBetter: false },
+        { key: 'rightArmFlex', label: 'Right Arm (Flex)', unit: 'in', lowerBetter: false },
+        { key: 'leftThigh', label: 'Left Thigh', unit: 'in', lowerBetter: false },
+        { key: 'rightThigh', label: 'Right Thigh', unit: 'in', lowerBetter: false },
+        { key: 'calves', label: 'Calves', unit: 'in', lowerBetter: false },
         { key: 'bodyFat', label: 'Body Fat', unit: '%', lowerBetter: true },
       ];
       const ACTIVITY_MULT = {
@@ -385,7 +386,7 @@
           theme: 'light', privacyBlurActive: false,
           blurOnLaunch: { sobriety: false, spend: false, measurements: false },
           pinEnabled: false, pinHash: null,
-          units: { weight: 'kg', height: 'cm', volume: 'ml', currency: '₹' },
+          units: { weight: 'kg', height: 'cm', meas: 'in', volume: 'ml', currency: '₹' },
           lastExportedAt: null,
         },
         dailyLogs: {},
@@ -414,7 +415,13 @@
           ? { habits: raw.sobriety.habits.map((h) => ({ ...h, resets: Array.isArray(h.resets) ? h.resets : [], urges: Array.isArray(h.urges) ? h.urges : [] })) }
           : defaultSobriety();
         const spend = raw.spend && Array.isArray(raw.spend.expenses)
-          ? { monthlyBudget: Number(raw.spend.monthlyBudget) || 15000, expenses: raw.spend.expenses }
+          ? {
+              monthlyBudget: Number(raw.spend.monthlyBudget) || 15000,
+              expenses: raw.spend.expenses.map((ex) => ({
+                ...ex,
+                category: LEGACY_CAT_MAP[ex.category] || ex.category || 'Others',
+              })),
+            }
           : defaultSpend();
         const workouts = {
           sessions: (raw.workouts && Array.isArray(raw.workouts.sessions))
@@ -437,8 +444,32 @@
               }))
             : [],
         };
+        const wasMeasIn = Boolean(raw.settings && raw.settings.units && raw.settings.units.meas === 'in');
         const measurements = Array.isArray(raw.measurements)
-          ? raw.measurements.filter((m) => m && isValidDateKey(m.date))
+          ? raw.measurements.filter((m) => m && isValidDateKey(m.date)).map((m) => {
+              if (wasMeasIn || m.unit === 'in') return { ...m, unit: 'in' };
+              // Only auto-convert if values clearly look like centimetres (so user-entered inch values stay untouched)
+              const looksCm =
+                (typeof m.waist === 'number' && m.waist >= 55) ||
+                (typeof m.chest === 'number' && m.chest >= 65) ||
+                (typeof m.shoulders === 'number' && m.shoulders >= 75) ||
+                (typeof m.hips === 'number' && m.hips >= 65) ||
+                (typeof m.neck === 'number' && m.neck >= 28) ||
+                (typeof m.leftArm === 'number' && m.leftArm >= 22) ||
+                (typeof m.rightArm === 'number' && m.rightArm >= 22) ||
+                (typeof m.leftArmFlex === 'number' && m.leftArmFlex >= 24) ||
+                (typeof m.rightArmFlex === 'number' && m.rightArmFlex >= 24) ||
+                (typeof m.leftThigh === 'number' && m.leftThigh >= 35) ||
+                (typeof m.calves === 'number' && m.calves >= 26);
+              if (!looksCm) return { ...m, unit: 'in' };
+              const conv = { ...m, unit: 'in' };
+              MEAS_FIELDS.forEach((f) => {
+                if (f.unit === 'in' && typeof m[f.key] === 'number' && !Number.isNaN(m[f.key])) {
+                  conv[f.key] = round1(m[f.key] / 2.54);
+                }
+              });
+              return conv;
+            })
           : [];
         const rawTgt = (raw.profile && raw.profile.targets) || {};
         return {
@@ -461,6 +492,7 @@
           },
           settings: {
             ...base.settings, ...(raw.settings || {}),
+            units: { ...base.settings.units, ...((raw.settings && raw.settings.units) || {}), meas: 'in' },
             blurOnLaunch: {
               sobriety: Boolean(raw.settings && raw.settings.blurOnLaunch && raw.settings.blurOnLaunch.sobriety),
               spend: Boolean(raw.settings && raw.settings.blurOnLaunch && raw.settings.blurOnLaunch.spend),
@@ -607,7 +639,7 @@
       let restSec = 0, restTotal = 90, restRunning = false;
       let activeSetTimer = null; // { exId, setId, remainingSec }
       let measChartKey = 'waist';
-      let spendFilterCat = 'All', spendMonth = monthKey(todayKey());
+      let spendFilterCat = 'All', spendScope = 'all', spendMonth = monthKey(todayKey()), spendYear = 'All';
       let locked = Boolean(state.settings.pinEnabled && state.settings.pinHash), pinBuffer = '', pinErr = '';
       let importErrs = [], pendingImportState = null, toasts = [];
       let revealedSections = { sobriety: false, spend: false, measurements: false };
@@ -1214,7 +1246,7 @@
         const totalResets = habits.reduce((a, h) => a + (h.resets || []).length, 0);
         const content = `<div class="stack">
           <div class="grid-4 tabular-nums">
-            <div class="vf-card" style="padding:14px;background:var(--vf-emerald-soft);border-color:rgba(16,185,129,.3)"><div style="font-size:11px;color:var(--vf-emerald-ink)">Total Money Saved</div><div class="med-num" style="color:var(--vf-emerald-ink)" data-live-total-saved>${inr(totSaved)}</div><div style="font-size:11px;color:var(--vf-emerald-ink)">synced to Spend</div></div>
+            <div class="vf-card" style="padding:14px;background:var(--vf-emerald-soft);border-color:rgba(16,185,129,.3)"><div style="font-size:11px;color:var(--vf-emerald-ink)">Total Money Saved</div><div class="med-num" style="color:var(--vf-emerald-ink)" data-live-total-saved>${inr(totSaved)}</div><div style="font-size:11px;color:var(--vf-emerald-ink)">standalone savings</div></div>
             <div class="vf-card" style="padding:14px"><div class="sub">Active Trackers</div><div class="med-num">${habits.length}</div><div class="sub">live timers</div></div>
             <div class="vf-card" style="padding:14px"><div class="sub">Urges Logged</div><div class="med-num" style="color:var(--vf-amber-ink)">${totalUrges}</div><div class="sub">cravings tracked</div></div>
             <div class="vf-card" style="padding:14px"><div class="sub">Total Resets</div><div class="med-num" style="color:${totalResets ? 'var(--vf-rose)' : 'var(--vf-text)'}">${totalResets}</div><div class="sub">immutable history</div></div>
@@ -1244,45 +1276,78 @@
             </div>`;
           }).join('')}</div>`}
         </div>`;
-        return `<div class="stack"><div class="between"><div><h1 class="h1">Sobriety</h1><p class="sub">Live clean timers (D:H:M), ₹ savings synced to Spend, urges &amp; reset history.</p></div><button data-act="new-habit" class="vf-btn vf-btn-sm vf-btn-primary">${ic('plus', 14)} Add Habit</button></div>${blurWrap('sobriety', 'Sobriety', content)}</div>`;
+        return `<div class="stack"><div class="between"><div><h1 class="h1">Sobriety</h1><p class="sub">Standalone clean timers (D:H:M), ₹ savings, urges &amp; reset history (separate from Spend).</p></div><button data-act="new-habit" class="vf-btn vf-btn-sm vf-btn-primary">${ic('plus', 14)} Add Habit</button></div>${blurWrap('sobriety', 'Sobriety', content)}</div>`;
       }
 
       function renderSpend() {
+        const curMonth = monthKey(todayKey());
         const expenses = state.spend.expenses.slice().sort((a, b) => (a.date < b.date ? 1 : -1));
-        const monthExp = expenses.filter((e) => monthKey(e.date) === spendMonth);
-        const filtered = spendFilterCat === 'All' ? monthExp : monthExp.filter((e) => e.category === spendFilterCat);
-        const totalMonthSpent = monthExp.reduce((a, e) => a + (+e.amount || 0), 0);
+        const monthsSet = new Set(expenses.map((e) => monthKey(e.date)).filter(Boolean));
+        monthsSet.add(curMonth);
+        const allMonths = Array.from(monthsSet).sort().reverse();
+        const yearsSet = new Set(expenses.map((e) => (e.date || '').slice(0, 4)).filter((y) => /^\d{4}$/.test(y)));
+        yearsSet.add(curMonth.slice(0, 4));
+        const allYears = Array.from(yearsSet).sort().reverse();
+
+        // Filter scope: 'all' (default — never hides old year data!), 'month', or 'year'
+        const scopeExp = spendScope === 'month'
+          ? expenses.filter((e) => monthKey(e.date) === spendMonth)
+          : spendScope === 'year'
+            ? expenses.filter((e) => (e.date || '').slice(0, 4) === spendYear)
+            : expenses;
+        const scopeLabel = spendScope === 'month' ? spendMonth : spendScope === 'year' ? `Year ${spendYear}` : 'All Time';
+        const filtered = spendFilterCat === 'All' ? scopeExp : scopeExp.filter((e) => e.category === spendFilterCat);
+
+        const thisMonthExp = expenses.filter((e) => monthKey(e.date) === curMonth);
+        const totalThisMonth = thisMonthExp.reduce((a, e) => a + (+e.amount || 0), 0);
+        const totalScopeSpent = scopeExp.reduce((a, e) => a + (+e.amount || 0), 0);
+        const totalFiltered = filtered.reduce((a, e) => a + (+e.amount || 0), 0);
         const totalAllSpent = expenses.reduce((a, e) => a + (+e.amount || 0), 0);
-        const sobSaved = totalSobrietySaved();
-        const net = sobSaved - totalAllSpent;
         const budget = Math.max(1, Number(state.spend.monthlyBudget) || 15000);
+        const budgetTargetMonth = spendScope === 'month' ? spendMonth : curMonth;
+        const budgetMonthSpent = expenses.filter((e) => monthKey(e.date) === budgetTargetMonth).reduce((a, e) => a + (+e.amount || 0), 0);
+
         const catTotals = {};
-        monthExp.forEach((e) => { catTotals[e.category] = (catTotals[e.category] || 0) + (+e.amount || 0); });
+        scopeExp.forEach((e) => { const c = e.category || 'Others'; catTotals[c] = (catTotals[c] || 0) + (+e.amount || 0); });
         const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+        const topCat = sortedCats[0] || null;
+        const filterCats = Array.from(new Set([...EXPENSE_CATS, ...expenses.map((e) => e.category).filter(Boolean)]));
+
         const content = `<div class="stack">
           <div class="grid-4 tabular-nums">
-            <div class="vf-card" style="padding:14px;background:var(--vf-emerald-soft);border-color:rgba(16,185,129,.3)"><div style="font-size:11px;color:var(--vf-emerald-ink)">Sobriety Saved</div><div class="med-num" style="color:var(--vf-emerald-ink)">${inr(sobSaved)}</div><div style="font-size:11px;color:var(--vf-emerald-ink)">auto from Sobriety</div></div>
-            <div class="vf-card" style="padding:14px"><div class="sub">Spent (${spendMonth})</div><div class="med-num" style="color:${totalMonthSpent > budget ? 'var(--vf-rose)' : 'var(--vf-text)'}">${inr(totalMonthSpent)}</div><div class="sub">budget ${inr(budget)}</div></div>
-            <div class="vf-card" style="padding:14px"><div class="sub">Net Balance</div><div class="med-num" style="color:${net >= 0 ? 'var(--vf-emerald)' : 'var(--vf-rose)'}">${net >= 0 ? '+' : '-'}${inr(Math.abs(net))}</div><div class="sub">saved − all spent</div></div>
-            <div class="vf-card" style="padding:14px"><div class="sub">Entries (${spendMonth})</div><div class="med-num">${monthExp.length}</div><div class="sub">${inr(totalAllSpent)} all time</div></div>
+            <div class="vf-card" style="padding:14px"><div class="sub">${scopeLabel} Spend</div><div class="med-num" style="color:var(--vf-text)">${inr(totalScopeSpent)}</div><div class="sub">${scopeExp.length} entry(s)</div></div>
+            <div class="vf-card" style="padding:14px"><div class="sub">This Month (${curMonth})</div><div class="med-num" style="color:${totalThisMonth > budget ? 'var(--vf-rose)' : 'var(--vf-text)'}">${inr(totalThisMonth)}</div><div class="sub">budget ${inr(budget)}</div></div>
+            <div class="vf-card" style="padding:14px"><div class="sub">All-Time Total</div><div class="med-num" style="color:var(--vf-indigo)">${inr(totalAllSpent)}</div><div class="sub">${expenses.length} total entry(s)</div></div>
+            <div class="vf-card" style="padding:14px"><div class="sub">Top Category</div><div class="med-num" style="font-size:15px;line-height:1.3">${topCat ? esc(topCat[0]) : '—'}</div><div class="sub">${topCat ? `${inr(topCat[1])} (${Math.round((topCat[1] / Math.max(1, totalScopeSpent)) * 100)}%)` : 'No data'}</div></div>
           </div>
           <div class="vf-card stack-sm">
-            <div class="between"><div><h2 class="h2">Monthly Budget (${spendMonth})</h2><p class="sub tabular-nums">${totalMonthSpent > budget ? `${inr(totalMonthSpent - budget)} over budget` : `${inr(budget - totalMonthSpent)} remaining`}</p></div><form data-form="budget" class="row"><input name="budget" inputmode="numeric" value="${budget}" class="vf-input tabular-nums" style="width:110px" /><button type="submit" class="vf-btn vf-btn-sm vf-btn-muted">Set ₹</button></form></div>
-            ${bar(totalMonthSpent, budget, 'indigo', true)}
+            <div class="between"><div><h2 class="h2">Monthly Budget (${budgetTargetMonth})</h2><p class="sub tabular-nums">${budgetMonthSpent > budget ? `${inr(budgetMonthSpent - budget)} over budget` : `${inr(budget - budgetMonthSpent)} remaining`}</p></div><form data-form="budget" class="row"><input name="budget" inputmode="numeric" value="${budget}" class="vf-input tabular-nums" style="width:110px" /><button type="submit" class="vf-btn vf-btn-sm vf-btn-muted">Set ₹</button></form></div>
+            ${bar(budgetMonthSpent, budget, 'indigo', true)}
           </div>
-          ${sortedCats.length ? `<div class="vf-card stack-sm"><h2 class="h2">Category Breakdown (${spendMonth})</h2>${sortedCats.map(([c, amt]) => `<div class="stack-sm" style="gap:4px"><div class="between tabular-nums" style="font-size:12px"><strong>${esc(c)}</strong><span>${inr(amt)} (${Math.round((amt / Math.max(1, totalMonthSpent)) * 100)}%)</span></div>${bar(amt, totalMonthSpent, 'indigo', false, true)}</div>`).join('')}</div>` : ''}
+          ${sortedCats.length ? `<div class="vf-card stack-sm"><h2 class="h2">Category Breakdown (${scopeLabel})</h2>${sortedCats.map(([c, amt]) => `<div class="stack-sm" style="gap:4px"><div class="between tabular-nums" style="font-size:12px"><strong>${esc(c)}</strong><span>${inr(amt)} (${Math.round((amt / Math.max(1, totalScopeSpent)) * 100)}%)</span></div>${bar(amt, totalScopeSpent, 'indigo', false, true)}</div>`).join('')}</div>` : ''}
           <div class="vf-card-flush">
-            <div class="between" style="padding:12px 16px;background:var(--vf-canvas)">
-              <div class="row"><input type="month" data-inp="spend-month" value="${spendMonth}" class="vf-input" style="width:auto;padding:6px 10px" /><select data-inp="spend-cat" class="vf-input" style="width:auto;padding:6px 10px"><option value="All" ${spendFilterCat === 'All' ? 'selected' : ''}>All Categories</option>${EXPENSE_CATS.map((c) => `<option value="${esc(c)}" ${spendFilterCat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
-              <button data-act="new-expense" class="vf-btn vf-btn-sm vf-btn-primary">${ic('plus', 13)} Expense</button>
+            <div class="stack-sm" style="padding:12px 16px;background:var(--vf-canvas)">
+              <div class="row" style="gap:6px">
+                <button data-act="spend-scope" data-scope="all" class="chip ${spendScope === 'all' ? 'on' : ''}">All Time (${expenses.length})</button>
+                ${allYears.map((yr) => `<button data-act="spend-scope" data-scope="year" data-val="${yr}" class="chip ${spendScope === 'year' && spendYear === yr ? 'on' : ''}">${yr}</button>`).join('')}
+                ${allMonths.map((mk) => `<button data-act="spend-scope" data-scope="month" data-val="${mk}" class="chip-sm" style="${spendScope === 'month' && spendMonth === mk ? 'background:var(--vf-indigo-soft);color:var(--vf-indigo-ink);border-color:rgba(99,102,241,0.4);font-weight:600' : ''}">${mk}</button>`).join('')}
+              </div>
+              <div class="between">
+                <div class="row">
+                  <input type="month" data-inp="spend-month" value="${spendMonth}" class="vf-input" style="width:auto;padding:6px 10px" />
+                  <select data-inp="spend-cat" class="vf-input" style="width:auto;padding:6px 10px"><option value="All" ${spendFilterCat === 'All' ? 'selected' : ''}>All Categories</option>${filterCats.map((c) => `<option value="${esc(c)}" ${spendFilterCat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+                  ${spendFilterCat !== 'All' ? `<span class="vf-pill tabular-nums">${filtered.length} · ${inr(totalFiltered)}</span>` : ''}
+                </div>
+                <button data-act="new-expense" class="vf-btn vf-btn-sm vf-btn-primary">${ic('plus', 13)} Expense</button>
+              </div>
             </div>
-            ${filtered.length === 0 ? `<div style="padding:26px;text-align:center;font-size:12px;color:var(--vf-text-m);border-top:1px solid var(--vf-border)">No expenses logged for ${spendMonth}.</div>` : filtered.map((ex) => `<div class="list-row">
+            ${filtered.length === 0 ? `<div style="padding:26px;text-align:center;font-size:12px;color:var(--vf-text-m);border-top:1px solid var(--vf-border)">No expenses found for ${scopeLabel}${spendFilterCat !== 'All' ? ` in ${esc(spendFilterCat)}` : ''}. ${spendScope !== 'all' && expenses.length ? '<button data-act="spend-scope" data-scope="all" style="color:var(--vf-emerald);font-weight:600;text-decoration:underline;padding:0">Show All Time</button>' : ''}</div>` : filtered.map((ex) => `<div class="list-row">
               <div><div class="row"><strong>${esc(ex.title)}</strong><span class="vf-pill">${esc(ex.category)}</span></div><div class="sub tabular-nums">${esc(ex.date)}${ex.note ? ' · ' + esc(ex.note) : ''}</div></div>
               <div class="row tabular-nums"><strong style="color:var(--vf-rose)">${inr(ex.amount)}</strong><button data-act="edit-expense" data-id="${ex.id}" class="icon-btn">${ic('edit', 14)}</button><button data-act="del-expense" data-id="${ex.id}" class="icon-btn" style="color:var(--vf-rose)">${ic('trash', 14)}</button></div>
             </div>`).join('')}
           </div>
         </div>`;
-        return `<div class="stack"><div class="between"><div><h1 class="h1">Spend &amp; Savings</h1><p class="sub">Track ₹ saved from Sobriety alongside daily expenses &amp; monthly budget.</p></div><button data-act="new-expense" class="vf-btn vf-btn-sm vf-btn-primary">${ic('plus', 14)} Add Expense</button></div>${blurWrap('spend', 'Spend', content)}</div>`;
+        return `<div class="stack"><div class="between"><div><h1 class="h1">Spend</h1><p class="sub">Track all daily, monthly &amp; yearly expenses separately from Sobriety.</p></div><button data-act="new-expense" class="vf-btn vf-btn-sm vf-btn-primary">${ic('plus', 14)} Add Expense</button></div>${blurWrap('spend', 'Spend', content)}</div>`;
       }
 
       function renderProfile() {
@@ -1330,7 +1395,7 @@
           </div>
           <div class="vf-card stack-sm">
             <div class="between">
-              <div><h2 class="h2">System, Units &amp; Backup</h2><p class="sub tabular-nums">Units: kg · cm · ml · ₹ | schemaVersion: 1 | ${Object.keys(state.dailyLogs).length} days · ${state.measurements.length} measurements · ${state.workouts.routines.length} routines · ${state.workouts.sessions.length} workouts</p></div>
+              <div><h2 class="h2">System, Units &amp; Backup</h2><p class="sub tabular-nums">Units: kg · in (measurements) · cm (height) · ml · ₹ | schemaVersion: 1 | ${Object.keys(state.dailyLogs).length} days · ${state.measurements.length} measurements · ${state.workouts.routines.length} routines · ${state.workouts.sessions.length} workouts</p></div>
               <span class="vf-badge" style="${stale ? 'background:var(--vf-amber-soft);color:var(--vf-amber-ink);border:1px solid rgba(245,158,11,.35)' : 'background:var(--vf-emerald-soft);color:var(--vf-emerald-ink)'}">${days !== null ? `Exported ${days}d ago${days > 14 ? ' (Stale)' : ''}` : 'Never exported'}</span>
             </div>
             <div class="grid-4">
@@ -1434,8 +1499,8 @@
             <div class="between"><h3 class="h2">${ex.id ? 'Edit Expense' : 'Log Expense'}</h3><button data-act="close-modals" class="icon-btn">${ic('x')}</button></div>
             <form data-form="expense-modal" class="stack-sm">
               <div class="grid-2"><label class="field">Date<input name="date" type="date" value="${esc(ex.date || selectedDate)}" class="vf-input" required /></label><label class="field">Amount (₹)<input name="amount" inputmode="decimal" value="${ex.amount ?? ''}" placeholder="0" class="vf-input tabular-nums" required /></label></div>
-              <label class="field">Title<input name="title" value="${esc(ex.title || '')}" placeholder="e.g. Whey Protein 2kg" class="vf-input" required /></label>
-              <label class="field">Category<select name="category" class="vf-input">${EXPENSE_CATS.map((c) => `<option ${c === (ex.category || 'Food & Protein') ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+              <label class="field">Title<input name="title" value="${esc(ex.title || '')}" placeholder="e.g. Petrol refill, Metro recharge, Whey" class="vf-input" required /></label>
+              <label class="field">Category<select name="category" class="vf-input">${EXPENSE_CATS.map((c) => `<option ${c === (ex.category || 'Food') ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
               <label class="field">Note (optional)<input name="note" value="${esc(ex.note || '')}" class="vf-input" /></label>
               <div class="row" style="justify-content:flex-end"><button type="button" data-act="close-modals" class="vf-btn vf-btn-muted">Cancel</button><button type="submit" class="vf-btn vf-btn-primary">Save Expense</button></div>
             </form>
@@ -1485,7 +1550,7 @@
           <div style="width:34px;height:34px;border-radius:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald);display:flex;align-items:center;justify-content:center">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M4.5 6.5L10.5 18.5L19.5 6.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="17.5" r="2.2" fill="#6366F1"/></svg>
           </div>
-          <div><div style="font-weight:700;font-size:15px">Vfit2027</div><div style="font-size:11px;color:var(--vf-text-m)">v13 · Midnight Auto-Reset</div></div>
+          <div><div style="font-weight:700;font-size:15px">Vfit2027</div><div style="font-size:11px;color:var(--vf-text-m)">v14 · Inches & Clean Spend</div></div>
         </div>`;
         const footer = `<div class="stack-sm" style="padding:12px;border-top:1px solid var(--vf-border)">
           <button data-act="toggle-blur" class="vf-btn vf-btn-sm ${state.settings.privacyBlurActive ? 'vf-btn-amber' : 'vf-btn-secondary'}" style="width:100%;justify-content:space-between"><span class="row" style="gap:6px">${ic(state.settings.privacyBlurActive ? 'eyeOff' : 'eye', 14)} Privacy Blur</span><span>${state.settings.privacyBlurActive ? 'ON' : 'OFF'}</span></button>
@@ -1495,10 +1560,10 @@
 
         root.innerHTML = `
           <aside class="vf-sidebar">${brand}<nav style="flex:1;padding:10px;overflow-y:auto" class="stack-sm">${navHtml}</nav>${footer}</aside>
-          ${drawerOpen ? `<div class="vf-drawer-wrap" data-overlay="drawer"><div class="vf-drawer-left"><div class="between" style="padding:12px 14px;border-bottom:1px solid var(--vf-border)"><strong>Vfit2027 v13</strong><button data-act="close-drawer" class="icon-btn">${ic('x')}</button></div><nav style="flex:1;padding:10px;overflow-y:auto">${navHtml}</nav>${footer}</div><div style="flex:1" data-act="close-drawer"></div></div>` : ''}
+          ${drawerOpen ? `<div class="vf-drawer-wrap" data-overlay="drawer"><div class="vf-drawer-left"><div class="between" style="padding:12px 14px;border-bottom:1px solid var(--vf-border)"><strong>Vfit2027 v14</strong><button data-act="close-drawer" class="icon-btn">${ic('x')}</button></div><nav style="flex:1;padding:10px;overflow-y:auto">${navHtml}</nav>${footer}</div><div style="flex:1" data-act="close-drawer"></div></div>` : ''}
           <div class="vf-main-col">
             <header class="vf-topbar">
-              <div class="row"><button data-act="open-drawer" class="icon-btn">${ic('menu', 20)}</button><strong>Vfit2027</strong><span class="vf-pill" style="font-size:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald-ink)">v13</span></div>
+              <div class="row"><button data-act="open-drawer" class="icon-btn">${ic('menu', 20)}</button><strong>Vfit2027</strong><span class="vf-pill" style="font-size:10px;background:var(--vf-emerald-soft);color:var(--vf-emerald-ink)">v14</span></div>
               <button data-act="toggle-blur" class="vf-btn vf-btn-sm ${state.settings.privacyBlurActive ? 'vf-btn-amber' : 'vf-btn-secondary'}">${ic(state.settings.privacyBlurActive ? 'eyeOff' : 'eye', 14)} ${state.settings.privacyBlurActive ? 'Blurred' : 'Blur'}</button>
             </header>
             <main class="vf-main">${main}</main>
@@ -1810,6 +1875,7 @@
         else if (act === 'del-habit') { const h = state.sobriety.habits.find((x) => x.id === el.dataset.id); if (!h) return; confirmModal = { title: `Delete "${h.name}"?`, desc: 'Removes this habit tracker and its reset history.', label: 'Delete', tone: 'danger', onConfirm: () => { state.sobriety.habits = state.sobriety.habits.filter((x) => x.id !== h.id); persist(); toast(`Deleted "${h.name}"`, 'danger'); } }; render(); }
         else if (act === 'reset-habit') { const h = state.sobriety.habits.find((x) => x.id === el.dataset.id); if (!h) return; const lostDays = Math.floor(streakParts(h.startAt).daysFloat); confirmModal = { title: `Reset "${h.name}" streak?`, desc: `Logs a reset after ${lostDays} clean day(s) into immutable history and restarts timer from now.`, label: 'Reset Streak', tone: 'danger', onConfirm: () => { h.resets.push({ id: uid('rst'), at: new Date().toISOString(), streakDays: lostDays }); h.startAt = new Date().toISOString(); persist(); toast(`${h.name} timer reset`, 'warning'); } }; render(); }
         else if (act === 'open-urge') { urgeModal = { habitId: el.dataset.id }; render(); }
+        else if (act === 'spend-scope') { spendScope = el.dataset.scope || 'all'; if (spendScope === 'month' && el.dataset.val) spendMonth = el.dataset.val; if (spendScope === 'year' && el.dataset.val) spendYear = el.dataset.val; render(); }
         else if (act === 'new-expense') { expenseModal = { expense: null }; render(); }
         else if (act === 'edit-expense') { const ex = state.spend.expenses.find((x) => x.id === el.dataset.id); if (ex) { expenseModal = { expense: ex }; render(); } }
         else if (act === 'del-expense') { const ex = state.spend.expenses.find((x) => x.id === el.dataset.id); if (!ex) return; state.spend.expenses = state.spend.expenses.filter((x) => x.id !== ex.id); persist(); render(); toast(`Deleted "${ex.title}"`, 'danger', () => { state.spend.expenses.unshift(ex); persist(); }); }
@@ -1831,8 +1897,8 @@
           state.dailyLogs[y] = { ...emptyDay(y), weightKg: 81.1, waterMl: 3000 };
           state.dailyLogs[t] = { ...emptyDay(t), weightKg: 80.8, waterMl: 1750, waterEvents: [{ id: uid('w'), amountMl: 500, createdAt: now }] };
           state.measurements = [
-            { id: uid('ms'), date: d14, neck: 38.5, shoulders: 116, chest: 99, waist: 88.5, hips: 97, leftArm: 34.5, rightArm: 35, leftArmFlex: 37.2, rightArmFlex: 37.8, leftThigh: 57, rightThigh: 57.5, calves: 37, bodyFat: 20.5 },
-            { id: uid('ms'), date: t, neck: 38.2, shoulders: 117.5, chest: 100.5, waist: 86.0, hips: 95.5, leftArm: 35.2, rightArm: 35.6, leftArmFlex: 38.0, rightArmFlex: 38.6, leftThigh: 57.5, rightThigh: 58.0, calves: 37.2, bodyFat: 18.8 },
+            { id: uid('ms'), date: d14, unit: 'in', neck: 15.2, shoulders: 45.7, chest: 39.0, waist: 34.8, hips: 38.2, leftArm: 13.6, rightArm: 13.8, leftArmFlex: 14.6, rightArmFlex: 14.9, leftThigh: 22.4, rightThigh: 22.6, calves: 14.6, bodyFat: 20.5 },
+            { id: uid('ms'), date: t, unit: 'in', neck: 15.0, shoulders: 46.3, chest: 39.6, waist: 33.8, hips: 37.6, leftArm: 13.9, rightArm: 14.0, leftArmFlex: 15.0, rightArmFlex: 15.2, leftThigh: 22.6, rightThigh: 22.8, calves: 14.7, bodyFat: 18.8 },
           ];
           const rtId = 'rtn_push_core';
           state.workouts = {
@@ -1856,8 +1922,9 @@
             { id: 'sob_drink', name: 'No Alcohol', startAt: new Date(Date.now() - 86400000 * 21.2).toISOString(), dailyCost: 350, resets: [], urges: [] },
           ] };
           state.spend = { monthlyBudget: 15000, expenses: [
-            { id: uid('exp'), date: t, title: 'Whey Protein Isolate (1kg)', category: 'Supplements', amount: 2450, note: 'Monthly refill' },
-            { id: uid('exp'), date: y, title: 'Paneer, Eggs & Oats', category: 'Food & Protein', amount: 680, note: 'Groceries' },
+            { id: uid('exp'), date: t, title: 'Whey Protein Isolate (1kg)', category: 'Supplement', amount: 2450, note: 'Monthly refill' },
+            { id: uid('exp'), date: y, title: 'Eggs Tray (30 pcs)', category: 'Eggs', amount: 240, note: 'Weekly' },
+            { id: uid('exp'), date: shiftDate(t, -20), title: 'Petrol Full Tank', category: 'Petrol', amount: 1800, note: 'Last month sample' },
           ] };
           persist(); render(); toast('Sample data loaded across all tabs', 'success');
         }
@@ -1870,7 +1937,7 @@
       document.addEventListener('change', (e) => {
         const el = e.target;
         if (el.dataset.inp === 'pick-date' && el.value) { selectedDate = el.value; render(); }
-        else if (el.dataset.inp === 'spend-month' && el.value) { spendMonth = el.value; render(); }
+        else if (el.dataset.inp === 'spend-month' && el.value) { spendMonth = el.value; spendScope = 'month'; render(); }
         else if (el.dataset.inp === 'spend-cat') { spendFilterCat = el.value; render(); }
         else if (el.dataset.inp === 'meas-chart' && el.value) { measChartKey = el.value; render(); }
         else if (el.dataset.prof) { state.profile[el.dataset.prof] = el.value; persist(); render(); }
@@ -1973,7 +2040,7 @@
           const amt = Math.max(0, Number(fd.get('amount')) || 0), title = String(fd.get('title') || '').trim(), date = String(fd.get('date') || selectedDate);
           if (!title || amt <= 0) { toast('Enter valid title and amount', 'warning'); return; }
           if (expenseModal.expense && expenseModal.expense.id) { Object.assign(expenseModal.expense, { date, title, category: String(fd.get('category')), amount: amt, note: String(fd.get('note') || '').trim() }); toast('Expense updated', 'success'); }
-          else { const ex = { id: uid('exp'), date, title, category: String(fd.get('category')), amount: amt, note: String(fd.get('note') || '').trim() }; state.spend.expenses.unshift(ex); spendMonth = monthKey(date); toast(`Logged ${inr(amt)} expense`, 'success', () => { state.spend.expenses = state.spend.expenses.filter((x) => x.id !== ex.id); persist(); }); }
+          else { const ex = { id: uid('exp'), date, title, category: String(fd.get('category')), amount: amt, note: String(fd.get('note') || '').trim() }; state.spend.expenses.unshift(ex); if (spendScope === 'month') spendMonth = monthKey(date); else if (spendScope === 'year') spendYear = date.slice(0, 4); toast(`Logged ${inr(amt)} expense`, 'success', () => { state.spend.expenses = state.spend.expenses.filter((x) => x.id !== ex.id); persist(); }); }
           expenseModal = null; persist(); render();
         }
         else if (kind === 'budget') { const b = Math.max(100, Math.round(Number(fd.get('budget')) || 15000)); state.spend.monthlyBudget = b; persist(); render(); toast(`Monthly budget set to ${inr(b)}`, 'info'); }
